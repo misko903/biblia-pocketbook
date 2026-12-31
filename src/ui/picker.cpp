@@ -45,6 +45,7 @@ void App::drawNumbers() {
     const auto read = [this](int verse, bool marked) {
         chosen_.verse = verse;
         list_ = Screen::Reading;
+        state_.away = false;
         go(chosen_, marked);
         store();
         draw(false);

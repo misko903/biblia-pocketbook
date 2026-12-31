@@ -35,3 +35,5 @@
 {"spacing0", "Estrecho"},
 {"spacing1", "Medio"},
 {"spacing2", "Amplio"},
+{"open_book", "Abrir el libro:"},
+{"place_hint", "No se ha encontrado nada. Escriba un pasaje, por ejemplo, así: Jn 3,16 o 1 Kor 13."},

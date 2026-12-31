@@ -46,11 +46,9 @@ def picker(_):
     r = Reader('picker')
     r.run(JOHN, CHAPTER3, VERSE16, 'shot picked', 'home')
     r.place('Jn 3,16')
-    r.run(SEARCH, FIELD, 'type Jn 3,16', 'shot typed', 'home')
-    r.place('Jn 3,16')
-    r.same('picked', 'typed')
     r.run(SEARCH, FIELD, 'type Ž 119,176', 'shot psalm', BOOKS, 'tap 450 473', 'shot psalms', 'tap 985 1372', 'shot verses', 'back', 'back', 'back', 'shot psalm2', 'home')
     r.same('psalm', 'psalm2')
+    r.place('Ž 119,176')
     return r.result()
 
 
@@ -66,6 +64,54 @@ def searching(_):
     r.run(SEARCH, FIELD, 'type xqzw', 'shot nothing', FIELD, 'cancel', 'shot nothing2', 'tap 660 280', 'tap 900 280', FIELD, 'type  ', 'shot recent', 'home')
     r.same('nothing', 'nothing2')
     r.expect('searches', r.state()['searches'], ['xqzw', 'a', 'Jn 99'])
+    return r.result()
+
+
+def looking_up(_):
+    """The place of reading is not lost by looking elsewhere."""
+    r = Reader('looking-up', '{"place":"Gn 20,5"}')
+    r.run('shot a', SEARCH, FIELD, 'type Jn 3,16', 'shot b', 'back', 'back', 'shot c', 'home')
+    r.same('a', 'c')
+    r.place('Gn 20,5')
+    r.run(SEARCH, FIELD, 'type Jn 3,16', 'home')  # closed while looking
+    r.place('Jn 3,16')
+    r.run('tap 402 1400', FIELD, 'type Ž 23,1', 'home')
+    r.run('tap 940 1400', 'shot d', 'home')  # the button back to it
+    r.same('a', 'd')
+    r.place('Gn 20,5')
+    r.run(SEARCH, FIELD, 'type Jn 3,16', *['next'] * 3, 'back', 'back', 'home')  # reads on there: that is the new place
+    r.expect('chapter', r.state()['place'][:4], 'Jn 4')
+    r.run(SEARCH, FIELD, 'type mal', 'shot words', 'tap 500 380', 'home')
+    r.place('Mal 1,1')
+    r.run('tap 402 1400', FIELD, 'type mal', 'tap 500 480', 'home')
+    r.expect('found, not the book', r.state()['place'][:3] == 'Mal', False)
+    r.run('tap 402 1400', FIELD, 'type xqzw 3', 'shot hint', FIELD, 'type xqzw', 'shot none', FIELD, 'type ' + 'm' * 250, 'shot long', 'back', 'home')
+    r.same('hint', 'none', False)
+    return r.result()
+
+
+def lists(_):
+    r = Reader('lists', '{"place":"Jn 21,1"}')
+    r.run(SEARCH, FIELD, 'type boh', 'next', 'next', 'shot a', 'menu', 'back', 'shot b', 'tap 500 400', 'tap 50 50', 'shot c', 'home')
+    r.same('a', 'b')
+    r.same('a', 'c')  # the arrow, not the cross that ends the application
+    r.run('next', 'next', 'next', 'home')
+    r = Reader('hold', '{"place":"Jn 21,25"}')
+    r.run('shot a', 'hold 500 1300', 'shot b', 'home')
+    r.same('a', 'b')
+    return r.result()
+
+
+def recovery(_):
+    """Bookmarks survive a damaged file."""
+    good = '{"place":"Jn 3,16","bookmarks":["Jn 1,1","Gn 1,1"]}'
+    r = Reader('recovery', good)
+    r.run('next', 'home')
+    whole = open(r.file, encoding='utf8').read()
+    open(r.file, 'w', encoding='utf8').write(whole[:len(whole) // 2])
+    r.run('next', 'home')
+    r.expect('bookmarks', r.state().get('bookmarks'), ['Jn 1,1', 'Gn 1,1'])
+    r.expect('damaged one is kept', os.path.exists(r.file + '.bad') and open(r.file + '.bad', encoding='utf8').read(), whole[:len(whole) // 2])
     return r.result()
 
 
@@ -150,7 +196,7 @@ def monkey(job):
 if __name__ == '__main__':
     sim.build()
     os.makedirs(OUT, exist_ok=True)
-    jobs = [(f, 0) for f in (picker, searching, marks, letters, turning, damaged)] + [(language, l) for l in LANGS]
+    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, marks, letters, turning, damaged)] + [(language, l) for l in LANGS]
     jobs += [(monkey, (s, i * 5 + k)) for i in range(2) for k, s in enumerate(SIZES)]
     with ThreadPoolExecutor(make.JOBS) as pool:
         results = list(pool.map(lambda j: j[0](j[1]), jobs))

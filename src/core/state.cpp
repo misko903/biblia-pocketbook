@@ -31,6 +31,7 @@ std::string saveState(const State& s, const Bible& b) {
     std::unique_ptr<cJSON, void (*)(cJSON*)> root(cJSON_CreateObject(), cJSON_Delete);
     cJSON_AddNumberToObject(root.get(), "version", 1);
     if (s.opened) cJSON_AddStringToObject(root.get(), "place", label(b, s.place, true).c_str());
+    if (s.away) cJSON_AddStringToObject(root.get(), "origin", label(b, s.origin, true).c_str());
     cJSON_AddNumberToObject(root.get(), "font", s.fontSize);
     cJSON_AddNumberToObject(root.get(), "spacing", s.spacing);
     const auto add = [&](const char* key, const std::string& text) {
@@ -47,9 +48,10 @@ std::string saveState(const State& s, const Bible& b) {
     return out;
 }
 
-State loadState(const std::string& json, const Bible& b) {
+State loadState(const std::string& json, const Bible& b, bool* whole) {
     State s;
     std::unique_ptr<cJSON, void (*)(cJSON*)> root(cJSON_Parse(json.c_str()), cJSON_Delete);
+    if (whole) *whole = cJSON_IsObject(root.get());
     if (!cJSON_IsObject(root.get())) return s;
     const auto item = [&](const char* key) { return cJSON_GetObjectItemCaseSensitive(root.get(), key); };
     const auto place = [&](const cJSON* v, Place& p) { return cJSON_IsString(v) && parseReference(b, v->valuestring, p) == RefResult::Ok; };
@@ -57,6 +59,7 @@ State loadState(const std::string& json, const Bible& b) {
         if (cJSON_IsNumber(item(key))) out = std::max(0, std::min(item(key)->valueint, count - 1));
     };
     s.opened = place(item("place"), s.place);
+    s.away = s.opened && place(item("origin"), s.origin);
     number("font", State::FONTS, s.fontSize);
     number("spacing", State::SPACINGS, s.spacing);
     const cJSON* v = nullptr;

@@ -38,6 +38,21 @@ void App::go(const Place& p, bool marked) {
     layout();
 }
 
+void App::lookAt(const Place& p) {
+    if (state_.opened && !state_.away) state_.origin = state_.place, state_.away = true;
+    list_ = screen_;
+    go(p, true);
+    if (state_.origin == p) state_.away = false;
+}
+
+void App::comeBack() {
+    state_.away = false;
+    list_ = Screen::Reading;
+    go(state_.origin, false);
+    draw(false);
+    store();
+}
+
 void App::turnPage(int direction) {
     marked_ = -1;
     const auto& books = bible_.books();
@@ -51,6 +66,7 @@ void App::turnPage(int direction) {
         else if (other.chapter >= static_cast<int>(books[p.book].chapters.size())) other = {p.book + 1, 0, 0};
         if (!bible_.valid(other)) return;  // the beginning or the end of the Bible
         p = other;
+        state_.away = false;  // the reading goes on here
         layout();
         page_ = direction > 0 ? 0 : static_cast<int>(pages_.size()) - 1;
     }
@@ -62,8 +78,8 @@ void App::turnPage(int direction) {
             p.verse = k.verse;
             break;
         }
-    store();
     draw(false);
+    store();  // the page does not wait for it
 }
 
 int App::verseAt(int x, int y) const {
@@ -84,7 +100,7 @@ void App::drawReading() {
     const int w = pf::width(), left = u(56), size = fontSize(), line = lineHeight();
     const Place& p = state_.place;
     const std::string chapter = std::to_string(p.chapter + 1);
-    header(bible_.books()[p.book].name + " " + chapter, true);
+    header(bible_.books()[p.book].name + " " + chapter, list_ == Screen::Reading);
     buttons_.push_back({{u(140), 0, w - u(360), u(101)}, [this] {
         chosen_ = state_.place;
         open(bible_.books()[chosen_.book].chapters.size() > 1 ? Screen::Chapters : Screen::Verses);
@@ -102,15 +118,22 @@ void App::drawReading() {
         else pf::text(left + k.x, top() + k.y, k.text, size, 0);
         if (k.verse == marked_) pf::fill(u(26), top() + k.y - line / 2, u(8), line, 0);
     }
-    const int y = bottom(), third = w / 3;
+    const int y = bottom(), items = state_.away ? 4 : 3, part = w / items;
     pf::fill(0, y, w, std::max(1, u(2)), 0);
     const auto item = [&](int i, const char* key, std::function<void()> action) {
-        text(third * i + third / 2, (y + pf::height()) / 2, T(key), 34, CENTER, third - u(30));
-        buttons_.push_back({{third * i, y, third, pf::height() - y}, std::move(action)});
+        text(part * i + part / 2, (y + pf::height()) / 2, T(key), 34, CENTER, part - u(30));
+        buttons_.push_back({{part * i, y, part, pf::height() - y}, std::move(action)});
     };
     item(0, "books", [this] { open(Screen::Books); });
     item(1, "search", [this] { list_ = Screen::Reading; open(Screen::Search); });
     item(2, "marks", [this] { list_ = Screen::Reading; open(Screen::Marks); });
+    if (state_.away) {
+        const int middle = (y + pf::height()) / 2;
+        arrow(part * 3 + u(40), middle, -1, [this] { comeBack(); });
+        text(part * 3 + u(68), middle, label(bible_, state_.origin, true), 34, LEFT, part - u(80), true);
+        buttons_.back().r = {part * 3, y, part, pf::height() - y};
+        pf::fill(part * 3, y, std::max(1, u(2)), pf::height() - y, 0);
+    }
     text(w - u(125), u(52), std::to_string(page_ + 1) + "/" + std::to_string(pages_.size()), 28, RIGHT, u(90));
 }
 

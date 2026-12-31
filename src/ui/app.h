@@ -54,17 +54,21 @@ private:
     void button(const Rect& r, const std::string& label, std::function<void()> action, bool chosen = false, int size = 34);
     void header(const std::string& title, bool closes);
     void draw(bool full);
+    std::string shortened(std::string s, int size, int width) const;
     void drawWindow();
     void drawAbout();
     void drawBroken();
     void open(Screen s);
     void turn(int direction);
+    void loadStored();
     bool prepareMenu();  // true when the entry in the menu of the reader is new
 
     // reader.cpp
     void drawReading();
     void layout();
     void go(const Place& p, bool marked);
+    void lookAt(const Place& p);  // from a list; the place of reading is kept
+    void comeBack();              // to it
     void turnPage(int direction);
     int verseAt(int x, int y) const;  // -1 when there is none
     int fontSize() const;
@@ -82,7 +86,7 @@ private:
     void drawSearch();
     void drawMarks();
     void drawSettings();
-    void drawPlaces(const std::vector<Place>& places, int top, const std::string& count, const std::string& none);
+    void drawPlaces(const std::vector<Place>& places, int top, const std::string& count, const std::string& none);  // from the top
     void runSearch(const std::string& query);
     Scope scope() const;
 
@@ -92,6 +96,7 @@ private:
     std::string stored_;  // as it is in the file
     Screen screen_ = Screen::Books, settingsFrom_ = Screen::Books;
     Screen list_ = Screen::Reading;  // Search or Marks when the verse was opened from there
+    Screen lastList_ = Screen::Reading;  // whose page listPage_ is
     Window window_ = Window::None;
     std::vector<Button> buttons_;
     int unit_ = 1000;
@@ -108,6 +113,7 @@ private:
     std::string query_, message_;
     Found found_;
     int scope_ = 0, listPage_ = 0, listPages_ = 1;
+    int book_ = -1;              // its name was typed
     bool highlights_ = false;    // Marks shows them instead of the bookmarks
 };
 

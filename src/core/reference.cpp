@@ -23,6 +23,8 @@ int findBook(const Bible& b, const std::string& name, bool& exact) {
     const int n = static_cast<int>(b.books().size());
     for (int i = 0; i < n; ++i) if (plain(b.books()[i].abbr) == name) return i;
     for (int i = 0; i < n; ++i) if (plain(b.books()[i].name) == name) return i;
+    static const std::pair<const char*, const char*> others[] = {{"fil", "flp"}, {"1tes", "1sol"}, {"2tes", "2sol"}, {"genesis", "gn"}, {"zid", "hebr"}};
+    for (const auto& other : others) if (name == other.first) return findBook(b, other.second, exact);
     exact = false;
     int found = -1;
     if (name.size() < 3) return -1;
@@ -36,7 +38,9 @@ int findBook(const Bible& b, const std::string& name, bool& exact) {
 }  // namespace
 
 RefResult parseReference(const Bible& b, const std::string& text, Place& out) {
-    const std::string s = fold(text);
+    std::string s = fold(text);
+    for (const char* dash : {"–", "—"})
+        for (size_t at; (at = s.find(dash)) != std::string::npos;) s.replace(at, std::string(dash).size(), "-");
     size_t i = 0;
     const auto skip = [&] { while (i < s.size() && s[i] == ' ') ++i; };
     const auto number = [&](int& n) {  // counted from 0; large ones are out of every range
@@ -56,22 +60,22 @@ RefResult parseReference(const Bible& b, const std::string& text, Place& out) {
     Place p;
     p.book = findBook(b, name, exact);
     if (p.book < 0) return RefResult::NotReference;
-    if (!number(p.chapter)) {
+    const bool bare = !number(p.chapter);
+    if (bare) {
         if (!exact || i < s.size()) return RefResult::NotReference;
         p.chapter = 0;
     }
-    skip();
-    if (i < s.size() && (s[i] == ',' || s[i] == ':')) {
-        ++i;
-        skip();
-        if (!number(p.verse)) return RefResult::NotReference;
-        // the rest of "4-7" or "4.7": the place is where it begins
-        for (; i < s.size(); ++i) if (!digit(s[i]) && !gap(s[i]) && s[i] != '-' && s[i] != ',') return RefResult::NotReference;
+    // "3,16", "3:16", "3.16" or "3 16"
+    while (i < s.size() && (gap(s[i]) || s[i] == ',' || s[i] == ':')) ++i;
+    if (i < s.size() && digit(s[i])) number(p.verse);
+    // the rest of "16-18", "16a.18", "3-4": the place is where it begins
+    for (; i < s.size(); ++i) {
+        const bool part = s[i] >= 'a' && s[i] <= 'z' && digit(s[i - 1]) && (i + 1 == s.size() || s[i + 1] < 'a');  // of a verse
+        if (!digit(s[i]) && !gap(s[i]) && s[i] != '-' && s[i] != ',' && !part) return RefResult::NotReference;
     }
-    if (i < s.size()) return RefResult::NotReference;
     if (!b.valid(p)) return RefResult::OutOfRange;
     out = p;
-    return RefResult::Ok;
+    return bare ? RefResult::Name : RefResult::Ok;
 }
 
 }  // namespace biblia

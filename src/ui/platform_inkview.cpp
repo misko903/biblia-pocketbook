@@ -36,8 +36,9 @@ void allowDarkMode() {
 // The answer of the keyboard is handed over after it has closed, else it would lie over the new screen.
 char typed[256];
 std::string answer;
-bool confirmed = false;
+bool confirmed = false, asking = false, hidden = false;  // asking: the keyboard is open
 void answerProc() {
+    asking = false;
     if (app) app->typed(answer, confirmed);
 }
 void keyboardProc(char* text) {  // null when cancelled
@@ -56,12 +57,16 @@ int handler(int type, int par1, int par2) {
     }
     if (!app) return 0;
     switch (type) {
-        case EVT_SHOW: app->show(); break;
-        case INVERTED: app->redraw(); break;
+        case EVT_SHOW: hidden = false; app->show(); break;
+        case INVERTED:  // the reader turns over what is on the display itself; a drawing would cover the keyboard or another program
+            if (asking) FullUpdate();
+            else if (!hidden) app->redraw();
+            break;
         case EVT_POINTERDOWN: app->press(par1, par2); break;
         case EVT_POINTERLONG: app->hold(par1, par2); break;
         case EVT_POINTERUP: app->tap(par1, par2); break;
-        case EVT_BACKGROUND: case EVT_HIDE: app->store(); break;
+        case EVT_HIDE: hidden = true; app->store(); break;
+        case EVT_BACKGROUND: app->store(); break;
         case EVT_KEYPRESS:
             switch (par1) {
                 case IV_KEY_BACK: app->back(); return 1;
@@ -108,6 +113,7 @@ void keyboard(const std::string& title, const std::string& start) {
     typed[n] = 0;
     static std::string shown;
     shown = title;
+    asking = true;
     OpenKeyboard(shown.c_str(), typed, sizeof typed - 1, KBD_NORMAL, keyboardProc);
 }
 void close() { CloseApp(); }

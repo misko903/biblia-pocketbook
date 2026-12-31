@@ -24,9 +24,28 @@ void App::start() {
         screen_ = Screen::Broken;
         return;
     }
-    if (readFile(stateFile(), stored_)) state_ = loadState(stored_, bible_);
+    loadStored();
     if (state_.opened) go(state_.place, false);
     if (prepareMenu()) window_ = Window::Note;
+}
+
+// Bookmarks have to survive a damaged file: it is put aside and the one from the last good start is used.
+void App::loadStored() {
+    const std::string path = stateFile(), backup = path + ".bak";
+    if (fileExists(path)) {
+        bool whole = false;
+        if (readFile(path, stored_)) state_ = loadState(stored_, bible_, &whole);
+        if (whole) {
+            std::string old;
+            if ((!readFile(backup, old) || old != stored_) && !writeFile(backup, stored_)) logLine("no copy of the state");
+            return;
+        }
+        logLine("the stored state is damaged");
+        moveFile(path, path + ".bad");
+    }
+    stored_.clear();
+    std::string old;
+    if (readFile(backup, old)) state_ = loadState(old, bible_);
 }
 
 void App::store() {
@@ -65,6 +84,15 @@ void App::text(int x, int y, const std::string& s, int size, Align align, int ma
     int w = pf::textWidth(s, size, bold);
     while (w > maxWidth && size > 10) w = pf::textWidth(s, --size, bold);
     pf::text(align == CENTER ? x - w / 2 : align == RIGHT ? x - w : x, y, s, size, grey, bold);
+}
+
+std::string App::shortened(std::string s, int size, int width) const {
+    if (pf::textWidth(s, u(size)) <= width) return s;
+    while (!s.empty() && pf::textWidth(s + "…", u(size)) > width) {
+        while (!s.empty() && (static_cast<unsigned char>(s.back()) & 0xC0) == 0x80) s.pop_back();  // whole letters
+        if (!s.empty()) s.pop_back();
+    }
+    return s + "…";
 }
 
 int App::paragraph(int x, int y, int w, const std::string& s, int size, int maxLines, bool bold) {
@@ -200,9 +228,10 @@ void App::press(int x, int) {
 
 void App::hold(int x, int y) {
     if (held_ || screen_ != Screen::Reading || window_ != Window::None) return;
+    if (y < top() || y >= bottom()) return;
+    held_ = true;  // the finger going up belongs to this
     const int verse = verseAt(x, y);
     if (verse < 0) return;
-    held_ = true;  // the finger going up belongs to this
     window_verse_ = verse;
     window_ = Window::Verse;
     draw(false);
@@ -215,7 +244,8 @@ void App::tap(int x, int y) {
         held_ = false;
         return;
     }
-    if (window_ == Window::None && from >= 0 && std::abs(x - from) > pf::width() / 8) return turn(x < from ? 1 : -1);
+    if (from < 0) return;  // it went down on the keyboard or on something else over the application
+    if (window_ == Window::None && std::abs(x - from) > pf::width() / 8) return turn(x < from ? 1 : -1);
     for (size_t i = 0; i < buttons_.size(); ++i)
         if (buttons_[i].r.has(x, y)) {
             const std::function<void()> action = buttons_[i].action;  // drawing replaces the buttons
@@ -232,7 +262,7 @@ void App::tap(int x, int y) {
 void App::open(Screen s) {
     window_ = Window::None;
     screen_ = s;
-    listPage_ = 0;
+    if ((s == Screen::Search || s == Screen::Marks) && s != lastList_) lastList_ = s, listPage_ = 0;
     draw(false);
 }
 
@@ -256,7 +286,9 @@ void App::back() {
         case Screen::Verses: return open(bible_.books()[chosen_.book].chapters.size() > 1 ? Screen::Chapters : Screen::Books);
         case Screen::Chapters: return open(Screen::Books);
         case Screen::Books: return state_.opened ? open(reading) : home();
-        case Screen::Search: case Screen::Marks: return open(reading);
+        case Screen::Search: case Screen::Marks:
+            if (state_.away) return comeBack();
+            return open(reading);
         case Screen::Settings: return open(settingsFrom_);
         case Screen::About: return open(Screen::Settings);
         case Screen::Reading:

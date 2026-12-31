@@ -25,10 +25,9 @@ void App::drawPlaces(const std::vector<Place>& places, int y, const std::string&
         paragraph(left, y + u(72), w, std::string(bible_.verse(p)), 30, 2);
         pf::fill(left, y + row - 1, w, 1, 120);
         buttons_.push_back({{0, y, pf::width(), row}, [this, p] {
-            list_ = screen_;
-            go(p, true);
-            store();
+            lookAt(p);
             draw(false);
+            store();
         }});
     }
     const int middle = pf::width() / 2, line = pf::height() - u(50);
@@ -52,7 +51,7 @@ void App::drawSearch() {
     const int left = u(40), w = pf::width() - 2 * left;
     const Rect field = {left, u(130), w, u(96)};
     frame(field, u(4), 0);
-    text(field.x + u(24), field.y + field.h / 2, query_.empty() ? T("search_hint") : query_, 36, LEFT, w - u(48), false, query_.empty() ? 90 : 0);
+    text(field.x + u(24), field.y + field.h / 2, shortened(query_.empty() ? T("search_hint") : query_, 36, w - u(48)), 36, LEFT, w - u(48), false, query_.empty() ? 90 : 0);
     buttons_.push_back({field, [this] { pf::keyboard(T("search_hint"), query_); }});
     const char* const names[] = {"scope_all", "old_testament", "new_testament", "scope_book"};
     const int part = w / 4;
@@ -62,7 +61,16 @@ void App::drawSearch() {
             if (query_.empty()) draw(false);
             else runSearch(query_);
         }, i == scope_, 28);
-    const int y = u(336);
+    int y = u(336);
+    if (book_ >= 0 && !query_.empty()) {
+        button({left, y, w - u(10), u(84)}, std::string(T("open_book")) + " " + bible_.books()[book_].name, [this] {
+            lookAt({book_, 0, 0});
+            marked_ = -1;
+            draw(false);
+            store();
+        });
+        y += u(100);
+    }
     if (!message_.empty()) {
         listPages_ = 1;
         paragraph(left, y + u(50), w, message_, 34);
@@ -73,7 +81,7 @@ void App::drawSearch() {
         for (size_t i = 0; i < state_.searches.size(); ++i) {
             const std::string q = state_.searches[i];
             const Rect r = {left, y + static_cast<int>(i) * u(92), w, u(92)};
-            text(left, r.y + r.h / 2, q, 34, LEFT, w);
+            text(left, r.y + r.h / 2, shortened(q, 34, w), 34, LEFT, w);
             pf::fill(left, r.y + r.h - 1, w, 1, 120);
             buttons_.push_back({r, [this, q] { typed(q, true); }});
         }
@@ -89,7 +97,9 @@ void App::typed(const std::string& text, bool confirmed) {
 void App::runSearch(const std::string& query) {
     query_ = query;
     message_.clear();
+    book_ = -1;
     listPage_ = 0;
+    lastList_ = Screen::Search;
     found_ = Found();
     screen_ = Screen::Search;
     window_ = Window::None;
@@ -97,15 +107,18 @@ void App::runSearch(const std::string& query) {
     Place p;
     switch (parseReference(bible_, query, p)) {
         case RefResult::Ok:
-            list_ = Screen::Search;
             query_.clear();  // back from the verse there is nothing to repeat
-            go(p, true);
+            lookAt(p);
             break;
         case RefResult::OutOfRange: message_ = T("no_place"); break;
+        case RefResult::Name: book_ = p.book;  // and it is looked for as a word
+        // fall through
         case RefResult::NotReference: {
             const auto from = std::chrono::steady_clock::now();
             found_ = search_.find(query, scope());
             logLine("search: " + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - from).count()) + " ms");
+            // "Kor 13" was meant as a place
+            if (found_.places.empty() && query.find_first_of("0123456789") != std::string::npos) message_ = T("place_hint");
             break;
         }
     }

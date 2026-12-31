@@ -35,3 +35,5 @@
 {"spacing0", "Stretta"},
 {"spacing1", "Media"},
 {"spacing2", "Ampia"},
+{"open_book", "Apri il libro:"},
+{"place_hint", "Nessun risultato. Scrivere un passo per esempio così: Jn 3,16 o 1 Kor 13."},

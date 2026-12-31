@@ -35,3 +35,5 @@
 {"spacing0", "Eng"},
 {"spacing1", "Mittel"},
 {"spacing2", "Weit"},
+{"open_book", "Buch öffnen:"},
+{"place_hint", "Nichts gefunden. Schreiben Sie eine Bibelstelle zum Beispiel so: Jn 3,16 oder 1 Kor 13."},

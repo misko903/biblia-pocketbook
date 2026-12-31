@@ -35,3 +35,5 @@
 {"spacing0", "Tight"},
 {"spacing1", "Medium"},
 {"spacing2", "Loose"},
+{"open_book", "Open the book:"},
+{"place_hint", "Nothing was found. Write a place in the Bible for example like this: Jn 3,16 or 1 Kor 13."},

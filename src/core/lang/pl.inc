@@ -35,3 +35,5 @@
 {"spacing0", "Mały"},
 {"spacing1", "Średni"},
 {"spacing2", "Duży"},
+{"open_book", "Otwórz księgę:"},
+{"place_hint", "Nic nie znaleziono. Miejsce w Biblii zapisz na przykład tak: Jn 3,16 lub 1 Kor 13."},

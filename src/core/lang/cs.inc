@@ -35,3 +35,5 @@
 {"spacing0", "Husté"},
 {"spacing1", "Střední"},
 {"spacing2", "Volné"},
+{"open_book", "Otevřít knihu:"},
+{"place_hint", "Nic se nenašlo. Místo v Bibli zapište například takto: Jn 3,16 nebo 1 Kor 13."},

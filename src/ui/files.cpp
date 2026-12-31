@@ -25,16 +25,25 @@ bool readFile(const std::string& path, std::string& out) {
     return ok;
 }
 
+bool fileExists(const std::string& path) {
+    struct stat st;
+    return stat(path.c_str(), &st) == 0;
+}
+
+bool moveFile(const std::string& from, const std::string& to) {
+#ifdef _WIN32
+    std::remove(to.c_str());
+#endif
+    return std::rename(from.c_str(), to.c_str()) == 0;
+}
+
 bool writeFile(const std::string& path, const std::string& text) {
     const std::string temp = path + ".tmp";
     std::FILE* f = std::fopen(temp.c_str(), "wb");
     if (!f) return false;
     bool ok = std::fwrite(text.data(), 1, text.size(), f) == text.size() && std::fflush(f) == 0 && fsync(fileno(f)) == 0;
     ok = std::fclose(f) == 0 && ok;
-#ifdef _WIN32
-    if (ok) std::remove(path.c_str());
-#endif
-    if (ok && std::rename(temp.c_str(), path.c_str()) == 0) return true;
+    if (ok && moveFile(temp, path)) return true;
     std::remove(temp.c_str());
     return false;
 }
