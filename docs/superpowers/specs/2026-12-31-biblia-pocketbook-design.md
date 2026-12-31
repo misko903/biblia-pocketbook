@@ -50,8 +50,9 @@ Zdrojom je `Biblia.jar` (Go Bible, „Katolícky preklad, ver.5“) zo [sk-spell
 bez značiek, 4,1 MB textu.
 
 Na kontrolu slúži modul `SvkPS-20170319.zip` od tých istých autorov, SHA-256
-`f2fdf392c70f3d6a19efd5f3013a13fa3cc625c3a4feb318d4524f878be227fa`. 72 kníh má rovnaké slová v rovnakom poradí. V module
-chýbajú len Náreky 1 až 4 a niektoré verše sú v ňom zlúčené; v `Biblia.jar` sú celé a oddelené. Dopĺňať preto netreba nič.
+`f2fdf392c70f3d6a19efd5f3013a13fa3cc625c3a4feb318d4524f878be227fa`. Všetkých 73 kníh má v oboch
+rovnaké slová v rovnakom poradí. Modul má len niektoré verše zlúčené a Náreky 1 až 4 uložené mimo veršov; v `Biblia.jar`
+sú oddelené správne. Dopĺňať preto netreba nič.
 
 Prevodný nástroj v Pythone vyrobí jeden súbor pre aplikáciu a **zostavenie zlyhá**, ak nesedí počet kníh, kapitol
 alebo veršov, ak je verš prázdny alebo obsahuje značku. Text veršov sa nemení. Opravia sa len názvy kníh („Sonúnčanom“).
