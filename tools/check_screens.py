@@ -1,0 +1,160 @@
+"""Goes through the screens on several displays and in all languages, also by random taps, and compares what is stored.
+Fails when a text is out of the display or over another one, when something drawn was not shown or the program fell."""
+import json, os, random, shutil, sys
+from concurrent.futures import ThreadPoolExecutor
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import make, sim
+
+SIZES = [(1072, 1448), (758, 1024), (1264, 1680), (600, 800), (1404, 1872)]
+LANGS = 'sk cs en de pl fr es it'.split()
+OUT = 'build/check'
+JOHN, CHAPTER3, VERSE16 = 'tap 620 979', 'tap 452 180', 'tap 619 510'
+BOOKS, SEARCH, MARKS = 'tap 178 1400', 'tap 536 1400', 'tap 893 1400'
+MENU, FIELD, LARGER, SMALLER = 'tap 1030 50', 'tap 500 178', 'tap 902 265', 'tap 170 265'
+VIEW = '{"applications":{},"view":{"groups":[{"title":"@General","apps":["PB_Calc"]}]}}'
+
+
+class Reader:
+    """One storage; its state stays between the runs."""
+    def __init__(self, name, state=None, **env):
+        self.name, self.bad, self.dir = name, [], f'{OUT}/{name}'
+        shutil.rmtree(self.dir, ignore_errors=True)
+        os.makedirs(self.dir + '/system/biblia')
+        if state is not None: open(self.file, 'w', encoding='utf8').write(state)
+        self.size = env.pop('size', (1072, 1448))
+        self.env = dict(env, SIM_STORAGE=self.dir)
+
+    @property
+    def file(self): return self.dir + '/system/biblia/state.cfg'
+
+    def run(self, *script):
+        log = sim.run('\n'.join(script), self.dir, self.size, **self.env)
+        self.bad += [l for l in log if l not in ('keyboard', 'closed') and not l.startswith('U ')]
+        return log
+
+    def state(self): return json.load(open(self.file, encoding='utf8'))
+    def expect(self, what, value, wanted):
+        if value != wanted: self.bad.append(f'{what}: {value!r}, not {wanted!r}')
+    def place(self, wanted): self.expect('place', self.state().get('place'), wanted)
+    def same(self, a, b, wanted=True):
+        x, y = (open(f'{self.dir}/{n}.png', 'rb').read() for n in (a, b))
+        self.expect(f'{a} is {b}', x == y, wanted)
+    def result(self): return self.name, self.bad
+
+
+def picker(_):
+    r = Reader('picker')
+    r.run(JOHN, CHAPTER3, VERSE16, 'shot picked', 'home')
+    r.place('Jn 3,16')
+    r.run(SEARCH, FIELD, 'type Jn 3,16', 'shot typed', 'home')
+    r.place('Jn 3,16')
+    r.same('picked', 'typed')
+    r.run(SEARCH, FIELD, 'type Ž 119,176', 'shot psalm', BOOKS, 'tap 450 473', 'shot psalms', 'tap 985 1372', 'shot verses', 'back', 'back', 'back', 'shot psalm2', 'home')
+    r.same('psalm', 'psalm2')
+    return r.result()
+
+
+def searching(_):
+    r = Reader('searching', '{"place":"Gn 1,1"}')
+    r.run('shot reading', SEARCH, FIELD, 'type Jn 99', 'shot none', 'home')
+    r.place('Gn 1,1')
+    r.run(SEARCH, FIELD, 'type a', 'shot many', 'next', 'shot many2', 'previous', 'shot many3', 'next', 'tap 500 400', 'shot opened', 'back', 'shot many4', 'back', 'shot reading2', 'back')
+    r.same('many', 'many3')
+    r.same('many2', 'many4')
+    r.same('many', 'many2', False)
+    r.same('reading', 'none', False)
+    r.run(SEARCH, FIELD, 'type xqzw', 'shot nothing', FIELD, 'cancel', 'shot nothing2', 'tap 660 280', 'tap 900 280', FIELD, 'type  ', 'shot recent', 'home')
+    r.same('nothing', 'nothing2')
+    r.expect('searches', r.state()['searches'], ['xqzw', 'a', 'Jn 99'])
+    return r.result()
+
+
+def marks(_):
+    r = Reader('marks', '{"place":"Jn 3,1"}')
+    r.run('next', 'shot page', 'hold 500 600', 'shot window', 'next', 'previous', 'shot window2', 'tap 536 1100', 'shot page2',
+          'hold 500 600', 'tap 536 640', 'hold 500 600', 'tap 536 770', 'shot marked', 'home')
+    r.same('page', 'page2')  # the finger that goes up after holding does not turn the page
+    r.same('window', 'window2')
+    r.same('page', 'marked', False)
+    s = r.state()
+    r.expect('one of each', (len(s.get('bookmarks', [])), s.get('bookmarks')), (1, s.get('highlights')))
+    r.run('shot again', MARKS, 'shot bookmarks', 'tap 780 170', 'shot highlights', 'tap 500 300', 'shot opened', 'back', 'shot highlights2', 'home')
+    r.same('marked', 'again')  # after a new start
+    r.same('highlights', 'highlights2')
+    r.place(s['bookmarks'][0])
+    return r.result()
+
+
+def letters(_):
+    r = Reader('letters', '{"place":"Ž 119,90"}')
+    for script in ([LARGER] * 6, [SMALLER] * 9, ['tap 850 490'], ['tap 220 490']):
+        r.run('shot x', MENU, *script, 'shot settings', 'back', 'shot reading', 'home')
+        r.place('Ž 119,90')
+    r.expect('size', r.state()['font'], 0)
+    return r.result()
+
+
+def turning(_):
+    r = Reader('turning', '{"place":"Mal 3,24"}')
+    r.run('shot a', 'next', 'shot b', 'previous', 'shot c', 'swipe 800 300 700', 'home')
+    r.same('a', 'c')
+    r.place('1 Mach 1,1')
+    r.run('tap 100 700', 'home')
+    r.expect('book', r.state()['place'][:4], 'Mal ')
+    for place, key in (('Zjv 22,21', 'next'), ('Gn 1,1', 'previous')):  # the ends of the Bible
+        r = Reader('turning-' + key, json.dumps({'place': place}))
+        r.run('shot a', key, key, 'shot b', 'home')
+        r.same('a', 'b')
+    return r.result()
+
+
+def damaged(_):
+    r = Reader('damaged', '{"place":"Jn 3')
+    r.run('shot books', 'home')
+    r.env['SIM_TEXT'] = 'nothing'
+    r.run('shot broken', 'next', 'menu', 'hold 500 500', 'tap 500 1400', 'shot broken2', 'back')
+    r.same('broken', 'broken2')
+    return r.result()
+
+
+def language(lang):
+    r = Reader('lang-' + lang, SIM_LANG=lang)
+    os.makedirs(r.dir + '/system/config/desktop')
+    view = r.dir + '/system/config/desktop/view.json'
+    open(view, 'w').write(VIEW)
+    r.run('shot note', 'back', 'shot books', 'tap 90 210', 'tap 100 180', 'shot verses', 'tap 536 175', 'shot reading', 'hold 500 500', 'shot window', 'back',
+          SEARCH, FIELD, 'type boh', 'shot found', FIELD, 'type xqzw', 'shot none', FIELD, 'type Jn 99', 'shot no-place', 'back', MARKS, 'shot bookmarks', 'tap 780 170',
+          'shot highlights', MENU, 'shot settings', 'tap 536 1340', 'shot about', 'back', 'back', 'home')
+    r.expect('menu', json.load(open(view, encoding='utf8'))['view']['groups'][0]['apps'], ['PB_Calc', 'U_biblia'])
+    r.expect('backup', open(view + '.biblia.bak').read(), VIEW)
+    r.run('shot second')  # nothing said the second time
+    r.same('second', 'note', False)
+    return r.result()
+
+
+def monkey(job):
+    size, seed = job
+    rnd = random.Random(seed)
+    r = Reader(f'monkey-{size[0]}-{seed}', '{"place":"%s","font":%d,"spacing":%d}' % (rnd.choice(['Ž 119,1', 'Jn 1,1', 'Abd 1,1']), seed % 8, seed % 3), size=size, SIM_LANG=LANGS[seed % 8])
+    script = []
+    for i in range(300):
+        x, y = rnd.randrange(size[0]), rnd.choice((rnd.randrange(size[1]), rnd.randrange(size[1] // 14, size[1]), size[1] - 20))
+        if x < size[0] // 8 and y < size[1] // 12: continue  # the cross ends the application
+        script.append(rnd.choice([f'tap {x} {y}'] * 12 + [f'hold {x} {y}', 'next', 'previous', 'type boh', 'type Ž 119', 'cancel', 'menu', f'swipe {x} {size[0] - x} {y}']))
+        if i % 12 == 0: script.append('shot last')
+    r.run(*script, 'shot last')
+    r.bad = [b for b in r.bad if b != 'no keyboard']
+    return r.result()
+
+
+if __name__ == '__main__':
+    sim.build()
+    os.makedirs(OUT, exist_ok=True)
+    jobs = [(f, 0) for f in (picker, searching, marks, letters, turning, damaged)] + [(language, l) for l in LANGS]
+    jobs += [(monkey, (s, i * 5 + k)) for i in range(2) for k, s in enumerate(SIZES)]
+    with ThreadPoolExecutor(make.JOBS) as pool:
+        results = list(pool.map(lambda j: j[0](j[1]), jobs))
+    for name, bad in results: print('FAIL' if bad else 'ok  ', name, *bad[:4], sep='\n     ' if bad else ' ')
+    failed = sum(bool(b) for _, b in results)
+    print('ALL SCREENS PASSED' if not failed else f'FAILED: {failed}')
+    sys.exit(failed != 0)

@@ -1,0 +1,156 @@
+// Search, marked verses and settings.
+#include <algorithm>
+#include <chrono>
+
+#include "app.h"
+#include "files.h"
+#include "i18n.h"
+#include "reference.h"
+
+namespace biblia {
+
+// Verses with their beginning, in pages; count is written between the arrows.
+void App::drawPlaces(const std::vector<Place>& places, int y, const std::string& count, const std::string& none) {
+    const int left = u(40), w = pf::width() - 2 * left, row = u(152), end = pf::height() - u(100);
+    const int fit = std::max(1, (end - y) / row), n = static_cast<int>(places.size());
+    listPages_ = std::max(1, (n + fit - 1) / fit);
+    listPage_ = std::min(listPage_, listPages_ - 1);
+    if (!n) {
+        paragraph(left, y + u(50), w, none, 34);
+        return;
+    }
+    for (int i = listPage_ * fit; i < std::min(n, (listPage_ + 1) * fit); ++i, y += row) {
+        const Place p = places[i];
+        text(left, y + u(30), label(bible_, p, true), 32, LEFT, w, true);
+        paragraph(left, y + u(72), w, std::string(bible_.verse(p)), 30, 2);
+        pf::fill(left, y + row - 1, w, 1, 120);
+        buttons_.push_back({{0, y, pf::width(), row}, [this, p] {
+            list_ = screen_;
+            go(p, true);
+            store();
+            draw(false);
+        }});
+    }
+    const int middle = pf::width() / 2, line = pf::height() - u(50);
+    if (listPage_ > 0) arrow(u(80), line, -1, [this] { turn(-1); });
+    if (listPage_ + 1 < listPages_) arrow(pf::width() - u(80), line, 1, [this] { turn(1); });
+    text(middle, line, count + (listPages_ > 1 ? "  ·  " + std::to_string(listPage_ + 1) + " / " + std::to_string(listPages_) : ""), 30, CENTER, pf::width() - u(320));
+}
+
+Scope App::scope() const {
+    const int all = static_cast<int>(bible_.books().size());
+    switch (scope_) {
+        case 1: return {0, Bible::NEW_TESTAMENT};
+        case 2: return {Bible::NEW_TESTAMENT, all};
+        case 3: return {state_.place.book, state_.place.book + 1};
+        default: return {0, all};
+    }
+}
+
+void App::drawSearch() {
+    header(T("search"), false);
+    const int left = u(40), w = pf::width() - 2 * left;
+    const Rect field = {left, u(130), w, u(96)};
+    frame(field, u(4), 0);
+    text(field.x + u(24), field.y + field.h / 2, query_.empty() ? T("search_hint") : query_, 36, LEFT, w - u(48), false, query_.empty() ? 90 : 0);
+    buttons_.push_back({field, [this] { pf::keyboard(T("search_hint"), query_); }});
+    const char* const names[] = {"scope_all", "old_testament", "new_testament", "scope_book"};
+    const int part = w / 4;
+    for (int i = 0; i < 4; ++i)
+        button({left + i * part, u(244), part - u(10), u(74)}, T(names[i]), [this, i] {
+            scope_ = i;
+            if (query_.empty()) draw(false);
+            else runSearch(query_);
+        }, i == scope_, 28);
+    const int y = u(336);
+    if (!message_.empty()) {
+        listPages_ = 1;
+        paragraph(left, y + u(50), w, message_, 34);
+    } else if (!query_.empty()) {
+        drawPlaces(found_.places, y, std::string(T(found_.more ? "found_first" : "found")) + " " + std::to_string(found_.places.size()), T("found_none"));
+    } else {
+        listPages_ = 1;
+        for (size_t i = 0; i < state_.searches.size(); ++i) {
+            const std::string q = state_.searches[i];
+            const Rect r = {left, y + static_cast<int>(i) * u(92), w, u(92)};
+            text(left, r.y + r.h / 2, q, 34, LEFT, w);
+            pf::fill(left, r.y + r.h - 1, w, 1, 120);
+            buttons_.push_back({r, [this, q] { typed(q, true); }});
+        }
+    }
+}
+
+void App::typed(const std::string& text, bool confirmed) {
+    const size_t a = text.find_first_not_of(' '), b = text.find_last_not_of(' ');
+    if (!confirmed) return draw(true);
+    runSearch(a == std::string::npos ? "" : text.substr(a, b - a + 1));
+}
+
+void App::runSearch(const std::string& query) {
+    query_ = query;
+    message_.clear();
+    listPage_ = 0;
+    found_ = Found();
+    screen_ = Screen::Search;
+    window_ = Window::None;
+    state_.remember(query);
+    Place p;
+    switch (parseReference(bible_, query, p)) {
+        case RefResult::Ok:
+            list_ = Screen::Search;
+            query_.clear();  // back from the verse there is nothing to repeat
+            go(p, true);
+            break;
+        case RefResult::OutOfRange: message_ = T("no_place"); break;
+        case RefResult::NotReference: {
+            const auto from = std::chrono::steady_clock::now();
+            found_ = search_.find(query, scope());
+            logLine("search: " + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - from).count()) + " ms");
+            break;
+        }
+    }
+    store();
+    draw(true);
+}
+
+void App::drawMarks() {
+    header(T("marks"), false);
+    const int left = u(40), w = (pf::width() - 2 * left) / 2;
+    for (int i = 0; i < 2; ++i)
+        button({left + i * w, u(130), w - u(10), u(84)}, T(i ? "highlights" : "bookmarks"), [this, i] {
+            highlights_ = i;
+            listPage_ = 0;
+            draw(false);
+        }, highlights_ == (i == 1));
+    const std::vector<Place> places = highlights_ ? std::vector<Place>(state_.highlights.begin(), state_.highlights.end()) : state_.bookmarks;
+    drawPlaces(places, u(232), std::to_string(places.size()), T(highlights_ ? "no_highlights" : "no_bookmarks"));
+}
+
+void App::drawSettings() {
+    header(T("settings"), false);
+    const int left = u(60), w = pf::width() - 2 * left;
+    const auto change = [this](int& value, int to, int count) {
+        if (to < 0 || to >= count) return;
+        value = to;
+        layout();
+        store();
+        draw(false);
+    };
+    text(left, u(170), T("font_size"), 36, LEFT, w, true);
+    button({left, u(210), u(220), u(110)}, "A−", [this, change] { change(state_.fontSize, state_.fontSize - 1, State::FONTS); }, false, 38);
+    text(left + w / 2, u(265), std::to_string(state_.fontSize + 1) + " / " + std::to_string(State::FONTS), 36, CENTER, u(300));
+    button({left + w - u(220), u(210), u(220), u(110)}, "A+", [this, change] { change(state_.fontSize, state_.fontSize + 1, State::FONTS); }, false, 48);
+    text(left, u(400), T("spacing"), 36, LEFT, w, true);
+    const char* const names[] = {"spacing0", "spacing1", "spacing2"};
+    for (int i = 0; i < State::SPACINGS; ++i)
+        button({left + i * w / 3, u(440), w / 3 - u(12), u(96)}, T(names[i]), [change, this, i] { change(state_.spacing, i, State::SPACINGS); }, i == state_.spacing, 32);
+    button({left, pf::height() - u(150), w, u(100)}, T("about"), [this] { open(Screen::About); });
+    // a sample, as it will look
+    const int size = fontSize(), line = lineHeight(), end = pf::height() - u(190);
+    std::vector<std::string_view> sample = {bible_.verse({0, 0, 0}), bible_.verse({0, 0, 1})};
+    const auto pages = layoutChapter(sample, {w, end - u(590), line, size * 27 / 100, 0},
+                                     [&](const std::string& s, bool number) { return pf::textWidth(s, number ? size * 6 / 10 : size, number); });
+    for (const Piece& k : pages[0].pieces) pf::text(left + k.x, u(590) + k.y - (k.number ? size * 2 / 10 : 0), k.text, k.number ? size * 6 / 10 : size, 0, k.number);
+}
+
+}  // namespace biblia

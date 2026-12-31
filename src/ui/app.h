@@ -1,0 +1,114 @@
+// The screens: reading, choosing a place, search, marked verses and settings.
+#pragma once
+#include <functional>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+#include "bible.h"
+#include "layout.h"
+#include "platform.h"
+#include "search.h"
+#include "state.h"
+
+namespace biblia {
+
+class App {
+public:
+    App() : search_(bible_) {}
+    void start();                // once, before the first show
+    void show() { draw(true); }
+    void redraw() { draw(true); }  // the dark mode was turned on or off
+    void press(int x, int y);    // the finger went down,
+    void hold(int x, int y);     // stays there,
+    void tap(int x, int y);      // went up
+    void typed(const std::string& text, bool confirmed);  // on the keyboard
+    void back();                 // the keys
+    void menu();
+    void home();
+    void previous() { turn(-1); }
+    void next() { turn(1); }
+    void store();
+    void exit() { store(); }
+
+private:
+    enum class Screen { Books, Chapters, Verses, Reading, Search, Marks, Settings, About, Broken };
+    enum class Window { None, Verse, Note };
+    enum Align { LEFT, CENTER, RIGHT };
+    struct Rect {
+        int x = 0, y = 0, w = 0, h = 0;
+        bool has(int px, int py) const { return px >= x && px < x + w && py >= y && py < y + h; }
+    };
+    struct Button {
+        Rect r;
+        std::function<void()> action;
+    };
+
+    // app.cpp: drawing and moving between the screens
+    int u(int v) const { return v * unit_ / 1000; }  // of a display 1072 pixels wide
+    void fill(const Rect& r, int grey) { pf::fill(r.x, r.y, r.w, r.h, grey); }
+    void frame(const Rect& r, int thick, int grey);
+    void text(int x, int y, const std::string& s, int size, Align align, int maxWidth, bool bold = false, int grey = 0);
+    int paragraph(int x, int y, int w, const std::string& s, int size, int maxLines = 100, bool bold = false);  // returns where the next line would be
+    void arrow(int x, int y, int direction, std::function<void()> action);
+    void button(const Rect& r, const std::string& label, std::function<void()> action, bool chosen = false, int size = 34);
+    void header(const std::string& title, bool closes);
+    void draw(bool full);
+    void drawWindow();
+    void drawAbout();
+    void drawBroken();
+    void open(Screen s);
+    void turn(int direction);
+    bool prepareMenu();  // true when the entry in the menu of the reader is new
+
+    // reader.cpp
+    void drawReading();
+    void layout();
+    void go(const Place& p, bool marked);
+    void turnPage(int direction);
+    int verseAt(int x, int y) const;  // -1 when there is none
+    int fontSize() const;
+    int lineHeight() const;
+    int top() const { return u(118); }
+    int bottom() const { return pf::height() - u(96); }
+
+    // picker.cpp
+    void drawBooks();
+    void drawNumbers();  // chapters or verses
+    void chooseBook(int book);
+    void chooseChapter(int chapter);
+
+    // lists.cpp
+    void drawSearch();
+    void drawMarks();
+    void drawSettings();
+    void drawPlaces(const std::vector<Place>& places, int top, const std::string& count, const std::string& none);
+    void runSearch(const std::string& query);
+    Scope scope() const;
+
+    Bible bible_;
+    Search search_;
+    State state_;
+    std::string stored_;  // as it is in the file
+    Screen screen_ = Screen::Books, settingsFrom_ = Screen::Books;
+    Screen list_ = Screen::Reading;  // Search or Marks when the verse was opened from there
+    Window window_ = Window::None;
+    std::vector<Button> buttons_;
+    int unit_ = 1000;
+    int pressedX_ = -1;
+    bool held_ = false;
+
+    std::vector<Page> pages_;
+    int page_ = 0, quick_ = 0;   // quick_: updates since the last full one
+    int marked_ = -1, window_verse_ = 0;  // the verse that was asked for; the one of the open window
+    std::unordered_map<std::string, int> widths_[2];
+    int measured_ = 0;           // the size of the letters in widths_
+
+    Place chosen_;               // in the picker
+    std::string query_, message_;
+    Found found_;
+    int scope_ = 0, listPage_ = 0, listPages_ = 1;
+    bool highlights_ = false;    // Marks shows them instead of the bookmarks
+};
+
+}  // namespace biblia
