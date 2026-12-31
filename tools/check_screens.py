@@ -39,7 +39,12 @@ class Reader:
     def same(self, a, b, wanted=True):
         x, y = (open(f'{self.dir}/{n}.png', 'rb').read() for n in (a, b))
         self.expect(f'{a} is {b}', x == y, wanted)
-    def result(self): return self.name, self.bad
+    def result(self):
+        # the library of the reader takes files with these endings for books, but does not look into system
+        for folder, _, files in os.walk(self.dir):
+            if 'system' in os.path.relpath(folder, self.dir).split(os.sep): continue
+            self.bad += [f'looks like a book: {f}' for f in files if not f.endswith('.png')]
+        return self.name, self.bad
 
 
 def picker(_):

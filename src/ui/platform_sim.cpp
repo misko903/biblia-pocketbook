@@ -33,6 +33,11 @@ int textWidth(const std::string& s, int size, bool bold) {
     return static_cast<int>((sum * size + 999) / 1000);
 }
 void text(int x, int y, const std::string& s, int size, int g, bool bold) { std::printf("T %d %d %d %d %d %s\n", x, y, size, g, bold, s.c_str()); }
+void image(int x, int y, int w, int h, const std::vector<unsigned char>& greys) {
+    std::printf("I %d %d %d %d ", x, y, w, h);
+    for (unsigned char g : greys) std::printf("%02x", g);
+    std::printf("\n");
+}
 void update(int x, int y, int w, int h) { std::printf("U %d %d %d %d\n", x, y, w, h); }
 void updateAll() { std::printf("U 0 0 %d %d full\n", W, H); }
 bool inverted() { return std::getenv("SIM_DARK") != nullptr; }

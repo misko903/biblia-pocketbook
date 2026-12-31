@@ -20,7 +20,7 @@ def build():
     with open('build/roboto.txt', 'w') as f:
         for c in list(range(32, 0x180)) + list(range(0x2010, 0x2027)) + [0x2212]:
             f.write(f'{c} {round(big[0].getlength(chr(c)))} {round(big[1].getlength(chr(c)))}\n')
-    make.program('sim', make.CORE + ['src/ui/' + f for f in ('app.cpp', 'reader.cpp', 'picker.cpp', 'lists.cpp', 'files.cpp', 'platform_sim.cpp')])
+    make.program('sim', make.CORE + ['src/ui/' + f for f in ('app.cpp', 'reader.cpp', 'picker.cpp', 'lists.cpp', 'icons.cpp', 'files.cpp', 'platform_sim.cpp')])
 
 
 def run(script, folder, size=(1072, 1448), **env):
@@ -36,6 +36,10 @@ def run(script, folder, size=(1072, 1448), **env):
             x, y, w, h, g = map(int, a[1:])
             draw.rectangle((x, y, x + w - 1, y + h - 1), fill=g)
             texts = [t for t in texts if not (x <= (t[0] + t[2]) / 2 < x + w and y <= (t[1] + t[3]) / 2 < y + h  and h > 9)]
+        elif a[0] == 'I':
+            x, y, w, h = map(int, a[1:5])
+            if x < 0 or y < 0 or x + w > size[0] or y + h > size[1]: log.append(f'OUTSIDE icon {a[1:5]}')
+            frame.paste(Image.frombytes('L', (w, h), bytes.fromhex(a[5])), (x, y))
         elif a[0] == 'T':
             x, y, s, g, bold = map(int, a[1:6])
             draw.text((x, y), a[6], font=font(s, bold), anchor='lm', fill=g)

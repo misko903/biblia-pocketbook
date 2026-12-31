@@ -100,6 +100,16 @@ void text(int x, int y, const std::string& s, int size, int grey, bool bold) {
     SetFont(font(size, bold), colour(grey));
     DrawTextRect(x, y - size, w + size, 2 * size, s.c_str(), ALIGN_LEFT | VALIGN_MIDDLE);
 }
+void image(int x, int y, int w, int h, const std::vector<unsigned char>& greys) {
+    static std::vector<unsigned char> memory;
+    memory.resize(sizeof(ibitmap) + greys.size());
+    ibitmap* b = reinterpret_cast<ibitmap*>(memory.data());
+    b->width = b->scanline = static_cast<unsigned short>(w);
+    b->height = static_cast<unsigned short>(h);
+    b->depth = 8;
+    std::memcpy(b->data, greys.data(), greys.size());
+    DrawBitmap(x, y, b);
+}
 void update(int x, int y, int w, int h) { PartialUpdate(x, y, w, h); }
 void updateAll() { FullUpdate(); }
 bool inverted() {

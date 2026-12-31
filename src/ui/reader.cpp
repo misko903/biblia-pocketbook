@@ -120,20 +120,16 @@ void App::drawReading() {
     }
     const int y = bottom(), items = state_.away ? 4 : 3, part = w / items;
     pf::fill(0, y, w, std::max(1, u(2)), 0);
-    const auto item = [&](int i, const char* key, std::function<void()> action) {
-        text(part * i + part / 2, (y + pf::height()) / 2, T(key), 34, CENTER, part - u(30));
+    const auto item = [&](int i, Icon icon, const std::string& name, std::function<void()> action) {
+        const int middle = part * i + part / 2;
+        drawIcon(icon, middle, y + u(42), u(50), 0, 255);
+        text(middle, y + u(92), name, 28, CENTER, part - u(24), icon == Icon::Return);
         buttons_.push_back({{part * i, y, part, pf::height() - y}, std::move(action)});
     };
-    item(0, "books", [this] { open(Screen::Books); });
-    item(1, "search", [this] { list_ = Screen::Reading; open(Screen::Search); });
-    item(2, "marks", [this] { list_ = Screen::Reading; open(Screen::Marks); });
-    if (state_.away) {
-        const int middle = (y + pf::height()) / 2;
-        arrow(part * 3 + u(40), middle, -1, [this] { comeBack(); });
-        text(part * 3 + u(68), middle, label(bible_, state_.origin, true), 34, LEFT, part - u(80), true);
-        buttons_.back().r = {part * 3, y, part, pf::height() - y};
-        pf::fill(part * 3, y, std::max(1, u(2)), pf::height() - y, 0);
-    }
+    item(0, Icon::Book, T("books"), [this] { open(Screen::Books); });
+    item(1, Icon::Search, T("search"), [this] { list_ = Screen::Reading; open(Screen::Search); });
+    item(2, Icon::Bookmark, T("marks"), [this] { list_ = Screen::Reading; open(Screen::Marks); });
+    if (state_.away) item(3, Icon::Return, label(bible_, state_.origin, true), [this] { comeBack(); });
     text(w - u(125), u(52), std::to_string(page_ + 1) + "/" + std::to_string(pages_.size()), 28, RIGHT, u(90));
 }
 

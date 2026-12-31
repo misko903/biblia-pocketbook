@@ -24,7 +24,8 @@ RK3566 (InkPad One, Verta, PocketBook Q).
 3. Raz ju otvorte: pridá sa s ikonou medzi Všeobecné. Čítačku ešte raz vypnite a zapnite.
 
 Miesto čítania, záložky, nastavenia a záznam sú v `system/biblia`. Pôvodné menu čítačky ostáva v
-`system/config/desktop/view.json.biblia.bak`.
+`system/profiles/default/config/desktop/view.json.biblia.bak`. V úložisku nevznikajú žiadne súbory, ktoré by čítačka
+pokladala za knihy.
 
 ## Vývoj
 

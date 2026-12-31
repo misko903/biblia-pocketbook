@@ -10,7 +10,7 @@ from elftools.elf.elffile import ELFFile
 VERSION = sys.argv[1]
 TARGETS = {'allwinner': ('arm-linux-gnueabi.2.17', 'cortex_a7', '/lib/ld-linux.so.3'),
            'rk3566': ('arm-linux-gnueabihf.2.31', 'cortex_a55', '/lib/ld-linux-armhf.so.3')}
-SOURCES = make.CORE + ['src/ui/' + f for f in ('app.cpp', 'reader.cpp', 'picker.cpp', 'lists.cpp', 'files.cpp', 'platform_inkview.cpp')]
+SOURCES = make.CORE + ['src/ui/' + f for f in ('app.cpp', 'reader.cpp', 'picker.cpp', 'lists.cpp', 'icons.cpp', 'files.cpp', 'platform_inkview.cpp')]
 
 
 def build(name):
@@ -21,7 +21,7 @@ def build(name):
     stubs = f'build/stub-{name}'
     os.makedirs(stubs, exist_ok=True)
     # an empty library with the names of the functions; on the reader its own one is loaded
-    calls = 'InkViewMain CloseApp ScreenWidth ScreenHeight SetPanelType FillArea OpenFont SetFont StringWidth ' \
+    calls = 'InkViewMain CloseApp ScreenWidth ScreenHeight SetPanelType FillArea DrawBitmap OpenFont SetFont StringWidth ' \
             'DrawTextRect PartialUpdate FullUpdate SetHardTimer ClearTimer OpenKeyboard currentLang iv_get_default_font'.split()
     with open(f'{stubs}/inkview.c', 'w') as f:
         f.writelines(f'void {c}(void) {{}}\n' for c in calls)

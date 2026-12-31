@@ -50,11 +50,12 @@ void App::drawSearch() {
     header(T("search"), false);
     const int left = u(40), w = pf::width() - 2 * left;
     const Rect field = {left, u(130), w, u(96)};
-    frame(field, u(4), 0);
-    text(field.x + u(24), field.y + field.h / 2, shortened(query_.empty() ? T("search_hint") : query_, 36, w - u(48)), 36, LEFT, w - u(48), false, query_.empty() ? 90 : 0);
+    box(field, 28, 3);
+    drawIcon(Icon::Search, field.x + u(50), field.y + field.h / 2, u(46), 0, 255);
+    text(field.x + u(92), field.y + field.h / 2, shortened(query_.empty() ? T("search_hint") : query_, 36, w - u(116)), 36, LEFT, w - u(116), false, query_.empty() ? 90 : 0);
     buttons_.push_back({field, [this] { pf::keyboard(T("search_hint"), query_); }});
     const char* const names[] = {"scope_all", "old_testament", "new_testament", "scope_book"};
-    const int part = w / 4;
+    const int part = (w + u(10)) / 4;
     for (int i = 0; i < 4; ++i)
         button({left + i * part, u(244), part - u(10), u(74)}, T(names[i]), [this, i] {
             scope_ = i;
@@ -63,12 +64,12 @@ void App::drawSearch() {
         }, i == scope_, 28);
     int y = u(336);
     if (book_ >= 0 && !query_.empty()) {
-        button({left, y, w - u(10), u(84)}, std::string(T("open_book")) + " " + bible_.books()[book_].name, [this] {
+        button({left, y, w, u(84)}, std::string(T("open_book")) + " " + bible_.books()[book_].name, [this] {
             lookAt({book_, 0, 0});
             marked_ = -1;
             draw(false);
             store();
-        });
+        }, false, 34, Icon::Book);
         y += u(100);
     }
     if (!message_.empty()) {
@@ -81,7 +82,8 @@ void App::drawSearch() {
         for (size_t i = 0; i < state_.searches.size(); ++i) {
             const std::string q = state_.searches[i];
             const Rect r = {left, y + static_cast<int>(i) * u(92), w, u(92)};
-            text(left, r.y + r.h / 2, shortened(q, 34, w), 34, LEFT, w);
+            drawIcon(Icon::Clock, left + u(24), r.y + r.h / 2, u(42), 90, 255);
+            text(left + u(68), r.y + r.h / 2, shortened(q, 34, w - u(68)), 34, LEFT, w - u(68));
             pf::fill(left, r.y + r.h - 1, w, 1, 120);
             buttons_.push_back({r, [this, q] { typed(q, true); }});
         }
@@ -128,13 +130,13 @@ void App::runSearch(const std::string& query) {
 
 void App::drawMarks() {
     header(T("marks"), false);
-    const int left = u(40), w = (pf::width() - 2 * left) / 2;
+    const int left = u(40), w = (pf::width() - 2 * left + u(10)) / 2;
     for (int i = 0; i < 2; ++i)
         button({left + i * w, u(130), w - u(10), u(84)}, T(i ? "highlights" : "bookmarks"), [this, i] {
             highlights_ = i;
             listPage_ = 0;
             draw(false);
-        }, highlights_ == (i == 1));
+        }, highlights_ == (i == 1), 34, i ? Icon::Marker : Icon::Bookmark);
     const std::vector<Place> places = highlights_ ? std::vector<Place>(state_.highlights.begin(), state_.highlights.end()) : state_.bookmarks;
     drawPlaces(places, u(232), std::to_string(places.size()), T(highlights_ ? "no_highlights" : "no_bookmarks"));
 }
@@ -156,8 +158,8 @@ void App::drawSettings() {
     text(left, u(400), T("spacing"), 36, LEFT, w, true);
     const char* const names[] = {"spacing0", "spacing1", "spacing2"};
     for (int i = 0; i < State::SPACINGS; ++i)
-        button({left + i * w / 3, u(440), w / 3 - u(12), u(96)}, T(names[i]), [change, this, i] { change(state_.spacing, i, State::SPACINGS); }, i == state_.spacing, 32);
-    button({left, pf::height() - u(150), w, u(100)}, T("about"), [this] { open(Screen::About); });
+        button({left + i * (w + u(12)) / 3, u(440), (w + u(12)) / 3 - u(12), u(96)}, T(names[i]), [change, this, i] { change(state_.spacing, i, State::SPACINGS); }, i == state_.spacing, 32);
+    button({left, pf::height() - u(150), w, u(100)}, T("about"), [this] { open(Screen::About); }, false, 34, Icon::Info);
     // a sample, as it will look
     const int size = fontSize(), line = lineHeight(), end = pf::height() - u(190);
     std::vector<std::string_view> sample = {bible_.verse({0, 0, 0}), bible_.verse({0, 0, 1})};

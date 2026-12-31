@@ -2,12 +2,14 @@
 // Colours are grey, 0 black to 255 white.
 #pragma once
 #include <string>
+#include <vector>
 namespace pf {
 int width();
 int height();
 void fill(int x, int y, int w, int h, int grey);
 int textWidth(const std::string& s, int size, bool bold = false);
 void text(int x, int y, const std::string& s, int size, int grey, bool bold = false);  // left edge and vertical middle
+void image(int x, int y, int w, int h, const std::vector<unsigned char>& greys);  // by rows
 void update(int x, int y, int w, int h);                            // shows the changed part
 void updateAll();                                                   // with the full refresh of e-ink
 bool inverted();  // the reader shows everything turned over: its dark mode
