@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-31-biblia-pocketbook-design.md`
 
-**Vzor:** `C:/Users/Michal/Claude/dama/checkers-pocketbook` (ďalej „Dáma“, GPL-3.0). Tento repozitár sa iba číta.
+**Vzor:** [checkers-pocketbook](https://github.com/misko903/checkers-pocketbook) (ďalej „Dáma“, GPL-3.0). Tento repozitár sa iba číta.
 
 ## Global Constraints
 

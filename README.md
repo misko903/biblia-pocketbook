@@ -4,6 +4,8 @@
 
 Celá Biblia v slovenčine pre čítačky PocketBook, bez internetu. Neoficiálna aplikácia, s firmou PocketBook nesúvisí.
 
+![Knihy, čítanie so zvýrazneným veršom, hľadanie a nastavenia](docs/screens.png)
+
 - 73 kníh Starého a Nového zákona vrátane deuterokánonických, slovenský katolícky preklad
 - Výber miesta tromi ťuknutiami: kniha, kapitola, verš; aplikácia sa otvorí tam, kde ste skončili
 - Hľadanie slov bez ohľadu na diakritiku; slová v úvodzovkách musia stáť vedľa seba; odkaz ako `Jn 3,16` otvorí verš
@@ -12,7 +14,8 @@ Celá Biblia v slovenčine pre čítačky PocketBook, bez internetu. Neoficiáln
 - Listovanie ťuknutím, potiahnutím alebo tlačidlami
 - Rozhranie: angličtina, čeština, francúzština, nemčina, poľština, slovenčina, španielčina, taliančina
 
-**Stav:** skúšobná verzia, zatiaľ vyskúšaná len v simulátore na počítači.
+**Stav:** skúšobná verzia. Vyskúšaná na PB634 (Verse Pro); na iných modeloch ju zatiaľ nikto neskúšal, ani verziu pre čip
+RK3566 (InkPad One, Verta, PocketBook Q).
 
 ## Inštalácia
 
