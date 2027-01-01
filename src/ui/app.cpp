@@ -19,8 +19,8 @@ std::string App::dir() { return pf::storage() + "/system/biblia"; }
 void App::start() {
     setLang(pf::language());
     makeDirs(dir());
-    std::string text;
-    if (!readFile(pf::dataFile(), text) || !bible_.load(std::move(text))) {
+    chooseText();
+    if (!loadText(text_) && !loadText("sk")) {
         logLine("the text cannot be read");
         screen_ = Screen::Broken;
         return;
@@ -32,7 +32,7 @@ void App::start() {
 
 // Bookmarks have to survive a damaged file: it is put aside and the one from the last good start is used.
 void App::loadStored() {
-    const std::string path = dir() + "/state.cfg", backup = path + ".bak";
+    const std::string path = stateFile(), backup = path + ".bak";
     if (fileExists(path)) {
         bool whole = false;
         if (readFile(path, stored_)) state_ = loadState(stored_, bible_, &whole);
@@ -45,6 +45,7 @@ void App::loadStored() {
         moveFile(path, path + ".bad");
     }
     stored_.clear();
+    state_ = State();
     std::string old;
     if (readFile(backup, old)) state_ = loadState(old, bible_);
 }
@@ -60,7 +61,7 @@ void App::store() {
     if (screen_ == Screen::Broken) return;
     const std::string text = saveState(state_, bible_);
     if (text == stored_) return;
-    if (writeFile(dir() + "/state.cfg", text)) stored_ = text;
+    if (writeFile(stateFile(), text)) stored_ = text;
     else logLine("cannot write the state");
 }
 
@@ -143,7 +144,7 @@ void App::header(const std::string& title, bool closes) {
     } else {
         arrow(u(56), y, -1, [this] { back(); });
     }
-    if (screen_ != Screen::Settings && screen_ != Screen::About) {
+    if (screen_ != Screen::Settings && screen_ != Screen::About && screen_ != Screen::Texts) {
         drawIcon(Icon::Settings, w - u(56), y, u(56), 0, 255);
         buttons_.push_back({{w - u(120), 0, u(120), u(101)}, [this] { menu(); }});
     }
@@ -166,6 +167,7 @@ void App::draw(bool full) {
         case Screen::Search: drawSearch(); break;
         case Screen::Marks: drawMarks(); break;
         case Screen::Settings: drawSettings(); break;
+        case Screen::Texts: drawTexts(); break;
         case Screen::About: drawAbout(); break;
         case Screen::Broken: drawBroken(); break;
     }
@@ -289,7 +291,7 @@ void App::back() {
             if (state_.away) return comeBack();
             return open(reading);
         case Screen::Settings: return open(settingsFrom_);
-        case Screen::About: return open(Screen::Settings);
+        case Screen::Texts: case Screen::About: return open(Screen::Settings);
         case Screen::Reading:
             if (list_ == Screen::Reading) return home();
             screen_ = list_;  // to the same page of the list
@@ -300,7 +302,7 @@ void App::back() {
 }
 
 void App::menu() {
-    if (window_ != Window::None || screen_ == Screen::Broken || screen_ == Screen::Settings || screen_ == Screen::About) return;
+    if (window_ != Window::None || screen_ == Screen::Broken || screen_ == Screen::Settings || screen_ == Screen::Texts || screen_ == Screen::About) return;
     settingsFrom_ = screen_;
     open(Screen::Settings);
 }

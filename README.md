@@ -2,20 +2,41 @@
 
 # Biblia pre PocketBook
 
-Celá Biblia v slovenčine pre čítačky PocketBook, bez internetu. Neoficiálna aplikácia, s firmou PocketBook nesúvisí.
+Celá Biblia v slovenčine a v ďalších šiestich jazykoch pre čítačky PocketBook. Na čítanie netreba internet. Neoficiálna aplikácia, s firmou PocketBook nesúvisí.
 
-![Knihy, čítanie so zvýrazneným veršom, hľadanie a nastavenia](docs/screens.png)
+![Knihy, čítanie so zvýrazneným veršom, hľadanie a výber prekladu](docs/screens.png)
 
 - 73 kníh Starého a Nového zákona vrátane deuterokánonických, slovenský katolícky preklad
+- Ďalšie katolícke preklady, vyberajú sa v nastaveniach: pozri [Preklady](#preklady)
 - Výber miesta tromi ťuknutiami: kniha, kapitola, verš; aplikácia sa otvorí tam, kde ste skončili
 - Hľadanie slov bez ohľadu na diakritiku; slová v úvodzovkách musia stáť vedľa seba; odkaz ako `Jn 3,16` otvorí verš
 - Záložky a zvýraznené verše: pri čítaní podržte prst na verši
 - Osem veľkostí písma, tri riadkovania, tmavý režim spolu s čítačkou (firmvér 6.8 a novší)
 - Listovanie ťuknutím, potiahnutím alebo tlačidlami
-- Rozhranie: angličtina, čeština, francúzština, nemčina, poľština, slovenčina, španielčina, taliančina
+- Rozhranie: angličtina, čeština, francúzština, holandčina, chorvátčina, maďarčina, nemčina, poľština, portugalčina, rumunčina,
+  slovenčina, slovinčina, španielčina, taliančina, ukrajinčina
+- Aktualizácia priamo z čítačky, len keď o ňu požiadate; inak sa aplikácia na internet nepripája
 
 **Stav:** skúšobná verzia. Vyskúšaná na PB634 (Verse Pro); na iných modeloch ju zatiaľ nikto neskúšal, ani verziu pre čip
 RK3566 (InkPad One, Verta, PocketBook Q).
+
+## Preklady
+
+| Jazyk | Preklad | Práva |
+|---|---|---|
+| slovenčina | Slovenský katolícky preklad, SZ 1955, NZ 1986 | Spolok svätého Vojtecha, Trnava |
+| latinčina | Vulgata Clementina | voľné dielo |
+| angličtina | Douay-Rheims Bible, 1899 | voľné dielo |
+| nemčina | Allioli-Bibel, 1839 | voľné dielo |
+| francúzština | Bible néo-Crampon Libre, 2022 | Fraternité de Tibériade, CC BY-SA 4.0 |
+| španielčina | Torres Amat, 1884 | voľné dielo |
+| poľština | Biblia Jakuba Wujka, 1911 | voľné dielo |
+
+Okrem francúzskeho sú to staré preklady so starším jazykom a pravopisom: novšie sú chránené a nesmú sa voľne šíriť. Voľný katolícky
+preklad do češtiny, maďarčiny ani taliančiny sme nenašli.
+
+Každý preklad má vlastné záložky a zvýraznené verše. Po prepnutí ostanete na tom istom mieste, aj keď sa žalmy číslujú inak
+(slovenský Ž 23 je v preklade z Vulgáty Ž 22). Hľadá sa vo vybranom preklade; slovenské skratky kníh platia v každom.
 
 ## Inštalácia
 
@@ -32,13 +53,14 @@ pokladala za knihy.
 Treba Python s balíkmi z `tools/requirements.txt`; jediný prekladač je zig z nich.
 
 - `python tools/make.py test`: testy textu, odkazov, hľadania, strán a uloženého stavu
-- `python tools/check_screens.py`: obrazovky na piatich rozlíšeniach a v ôsmich jazykoch, aj náhodným ťukaním
+- `python tools/check_screens.py`: obrazovky na piatich rozlíšeniach a v pätnástich jazykoch, aj náhodným ťukaním
 - `python tools/sim.py <skript> <priečinok>`: obrázky obrazoviek
 - `python tools/package.py <verzia>`: balík pre oba druhy procesorov; `inkview.h` a `hwconfig.h` z PocketBook SDK patria do
   `build/sdk`, pozri [build.yml](.github/workflows/build.yml)
 - `python tools/text.py`: vyrobí `data/bible.dat` zo súborov zo [sk-spell](https://spell.linux.sk/biblia-sk/) a skontroluje ho
+- `python tools/translations.py`: vyrobí ostatné preklady zo súborov z [eBible.org](https://ebible.org) a [CrossWire](https://crosswire.org)
 
 ## Licencia
 
-Aplikácia GPL-3.0, cJSON v `third_party/` MIT. **Text Biblie pod GPL nepatrí:** vlastníkom práv je Spolok svätého Vojtecha,
-Trnava, pozri [data/TEXT-LICENSE](data/TEXT-LICENSE).
+Aplikácia GPL-3.0, cJSON a miniz v `third_party/` MIT. **Texty Biblie pod GPL nepatria:** práva k slovenskému má Spolok
+svätého Vojtecha, Trnava, francúzsky je pod CC BY-SA 4.0, ostatné sú voľné diela, pozri [data/TEXT-LICENSE](data/TEXT-LICENSE).

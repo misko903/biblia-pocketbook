@@ -10,7 +10,7 @@ from elftools.elf.elffile import ELFFile
 VERSION = sys.argv[1]
 TARGETS = {'allwinner': ('arm-linux-gnueabi.2.17', 'cortex_a7', '/lib/ld-linux.so.3'),
            'rk3566': ('arm-linux-gnueabihf.2.31', 'cortex_a55', '/lib/ld-linux-armhf.so.3')}
-SOURCES = make.CORE + ['src/ui/' + f for f in ('app.cpp', 'reader.cpp', 'picker.cpp', 'lists.cpp', 'icons.cpp', 'about.cpp', 'files.cpp', 'net.cpp', 'platform_inkview.cpp')]
+SOURCES = make.CORE + ['src/ui/' + f for f in ('app.cpp', 'reader.cpp', 'picker.cpp', 'lists.cpp', 'icons.cpp', 'about.cpp', 'texts.cpp', 'files.cpp', 'net.cpp', 'platform_inkview.cpp')]
 
 
 def build(name):
@@ -53,6 +53,7 @@ if __name__ == '__main__':
              'third_party/cjson/LICENSE': own + '/cJSON-LICENSE', 'third_party/miniz/LICENSE': own + '/miniz-LICENSE', 'assets/cacert.pem': own + '/cacert.pem', 'data/bible.dat': own + '/bible.dat',
              'data/TEXT-LICENSE': own + '/TEXT-LICENSE', 'assets/icon.bmp': own + '/icon.bmp',
              'assets/icon_f.bmp': own + '/icon_f.bmp', **{p: f'{own}/biblia-{n}' for n, p in programs.items()}}
+    files.update({f'data/bible-{l}.dat': f'{own}/bible-{l}.dat' for l in 'la en de fr es pl'.split()})
     # the reader takes documents in applications/ for books, whoever put them there
     books = [t for t in files.values() if re.search(r'\.(txt|html?|rtf|pdf|epub|fb2|docx?|md|zip|tar|cb[rz])$', t, re.I)]
     assert not books, f'would be among the books: {books}'

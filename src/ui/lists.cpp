@@ -159,15 +159,17 @@ void App::drawSettings() {
     const char* const names[] = {"spacing0", "spacing1", "spacing2"};
     for (int i = 0; i < State::SPACINGS; ++i)
         button({left + i * (w + u(12)) / 3, u(440), (w + u(12)) / 3 - u(12), u(96)}, T(names[i]), [change, this, i] { change(state_.spacing, i, State::SPACINGS); }, i == state_.spacing, 32);
+    text(left, u(610), T("translation"), 36, LEFT, w, true);
+    button({left, u(650), w, u(96)}, bible_.info().title, [this] { open(Screen::Texts); }, false, 34, Icon::Book);
     const int half = w / 2 - u(8);
     button({left, pf::height() - u(150), half, u(100)}, T("update"), [this] { lookForUpdate(); }, false, 34, Icon::Update);
     button({left + w - half, pf::height() - u(150), half, u(100)}, T("about"), [this] { open(Screen::About); }, false, 34, Icon::Info);
     // a sample, as it will look
     const int size = fontSize(), line = lineHeight(), end = pf::height() - u(190);
     std::vector<std::string_view> sample = {bible_.verse({0, 0, 0}), bible_.verse({0, 0, 1})};
-    const auto pages = layoutChapter(sample, {w, end - u(590), line, size * 27 / 100, 0},
+    const auto pages = layoutChapter(sample, {w, end - u(800), line, size * 27 / 100, 0},
                                      [&](const std::string& s, bool number) { return pf::textWidth(s, number ? size * 6 / 10 : size, number); });
-    for (const Piece& k : pages[0].pieces) pf::text(left + k.x, u(590) + k.y - (k.number ? size * 2 / 10 : 0), k.text, k.number ? size * 6 / 10 : size, 0, k.number);
+    for (const Piece& k : pages[0].pieces) pf::text(left + k.x, u(800) + k.y - (k.number ? size * 2 / 10 : 0), k.text, k.number ? size * 6 / 10 : size, 0, k.number);
 }
 
 }  // namespace biblia

@@ -32,6 +32,27 @@ const std::map<std::string, Texts>& all() {
         {"it", {
 #include "lang/it.inc"
         }},
+        {"hu", {
+#include "lang/hu.inc"
+        }},
+        {"hr", {
+#include "lang/hr.inc"
+        }},
+        {"sl", {
+#include "lang/sl.inc"
+        }},
+        {"pt", {
+#include "lang/pt.inc"
+        }},
+        {"nl", {
+#include "lang/nl.inc"
+        }},
+        {"ro", {
+#include "lang/ro.inc"
+        }},
+        {"uk", {
+#include "lang/uk.inc"
+        }},
     };
     return texts;
 }
@@ -42,6 +63,7 @@ std::string setLang(const std::string& code) {
     std::string two = code.substr(0, 2);
     for (char& c : two) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + 32);
     if (two == "cz") two = "cs";  // the firmware may use the code of the country
+    if (two == "ua") two = "uk";
     current = all().count(two) ? two : "en";
     return current;
 }

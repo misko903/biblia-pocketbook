@@ -19,13 +19,9 @@ void App::drawAbout() {
     text(x + u(104), y, std::string(T("title")) + " " + pf::version(), 44, LEFT, w - u(104), true);
     y = paragraph(x, y + u(80), w, T("about_app"), 32) + u(30);
     text(x, y, T("about_text"), 36, LEFT, w, true);
-    y = paragraph(x, y + u(60), w, T("about_translation"), 32) + u(10);
-    y = paragraph(x, y, w, std::string(T("about_rights")) + " Spolok svätého Vojtecha, Trnava", 32) + u(10);
-    y = paragraph(x, y, w, std::string(T("about_edition")) + " Peter Michalík, Zdenko Podobný, Viliam Púčik (spell.linux.sk/biblia-sk)", 32) + u(30);
-    y = paragraph(x, y, w,
-                  "“Spolok Svätého Vojtecha, Trnava is owner of the publishing rights for texts of old testament and new testament in "
-                  "Slovak catholic translation. We grant permission for using this texts of Bible in computer viewing programms, "
-                  "internet online bibles and mobile devices, and publishing this installation files on the internet.”", 28) + u(30);
+    y = paragraph(x, y + u(60), w, bible_.info().title, 32, 100, true) + u(10);
+    for (const std::string& words : bible_.info().about) y = paragraph(x, y, w, words, 30) + u(10);
+    y += u(20);
     text(x, y, "GitHub", 36, LEFT, w, true);
     y = paragraph(x, y + u(60), w, T("about_source"), 32);
     text(x, y, std::string(PROJECT).substr(8), 32, LEFT, w);

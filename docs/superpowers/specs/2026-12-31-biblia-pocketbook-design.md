@@ -43,6 +43,10 @@ rýchlejšia v tom, čo človek s Bibliou robí najčastejšie: otvoriť konkré
 
 Porovnanie prekladov, vlastné poznámky, krížové odkazy, plán čítania, zvuk, sťahovanie z internetu.
 
+Zmena 1. 1. 2027 (verzia 0.3.0): na želanie pribudli ďalšie katolícke preklady s voľbou v nastaveniach, sedem jazykov rozhrania
+a aktualizácia z GitHubu. Preklady, ich práva a prevod číslovania žalmov opisujú `README.md`, `data/TEXT-LICENSE` a
+`placeIn` v `src/core/bible.h`.
+
 ## Text
 
 Zdrojom je `Biblia.jar` (Go Bible, „Katolícky preklad, ver.5“) zo [sk-spell](https://spell.linux.sk/biblia-sk/), SHA-256

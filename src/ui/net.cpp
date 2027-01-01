@@ -40,7 +40,7 @@ bool download(const std::string& url, const std::string& path, std::string& erro
     set(c, 181, https);                    // PROTOCOLS
     set(c, 182, https);                    // REDIR_PROTOCOLS
     set(c, 78, 15L);                       // CONNECTTIMEOUT
-    set(c, 13, 180L);                      // TIMEOUT
+    set(c, 13, 900L);                      // TIMEOUT
     set(c, 99, 1L);                        // NOSIGNAL
     set(c, 45, 1L);                        // FAILONERROR
     set(c, 10001, f);                      // WRITEDATA

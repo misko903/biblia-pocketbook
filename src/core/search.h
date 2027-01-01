@@ -12,6 +12,7 @@ struct Found {
 class Search {
 public:
     explicit Search(const Bible& b) : bible_(b) {}
+    void forget() { plain_.clear(); at_.clear(); }  // the text was changed for another one
     Found find(const std::string& query, Scope scope, size_t limit = 500);
 private:
     void prepare();

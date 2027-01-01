@@ -18,9 +18,9 @@ def build():
     os.makedirs('build', exist_ok=True)
     big = font(1000), font(1000, 1)
     with open('build/roboto.txt', 'w') as f:
-        for c in list(range(32, 0x180)) + list(range(0x2010, 0x2027)) + [0x2212]:
+        for c in list(range(32, 0x180)) + list(range(0x218, 0x21c)) + list(range(0x400, 0x492)) + list(range(0x2010, 0x2027)) + [0x2212]:
             f.write(f'{c} {round(big[0].getlength(chr(c)))} {round(big[1].getlength(chr(c)))}\n')
-    make.program('sim', make.CORE + ['src/ui/' + f for f in ('app.cpp', 'reader.cpp', 'picker.cpp', 'lists.cpp', 'icons.cpp', 'about.cpp', 'files.cpp', 'platform_sim.cpp')])
+    make.program('sim', make.CORE + ['src/ui/' + f for f in ('app.cpp', 'reader.cpp', 'picker.cpp', 'lists.cpp', 'icons.cpp', 'about.cpp', 'texts.cpp', 'files.cpp', 'platform_sim.cpp')])
 
 
 def run(script, folder, size=(1072, 1448), **env):

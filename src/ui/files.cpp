@@ -14,12 +14,12 @@
 
 #include "platform.h"
 
-bool readFile(const std::string& path, std::string& out) {
+bool readFile(const std::string& path, std::string& out, size_t most) {
     std::FILE* f = std::fopen(path.c_str(), "rb");
     if (!f) return false;
     out.clear();
     char part[4096];
-    for (size_t n; (n = std::fread(part, 1, sizeof part, f)) > 0;) out.append(part, n);
+    for (size_t n; out.size() < most && (n = std::fread(part, 1, sizeof part, f)) > 0;) out.append(part, n);
     const bool ok = !std::ferror(f);
     std::fclose(f);
     return ok;

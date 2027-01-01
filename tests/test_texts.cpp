@@ -3,9 +3,9 @@
 #include "test.h"
 using namespace biblia;
 TEST(languages_are_complete) {
-    EQ((int)languages().size(), 8);
+    EQ((int)languages().size(), 15);
     for (auto& l : languages()) EQ((int)textCount(l), (int)textCount("en"));
-    EQ(setLang("sk_SK"), "sk"); EQ(std::string(T("title")), "Biblia"); EQ(setLang("CZ"), "cs"); EQ(setLang("uk"), "en");
+    EQ(setLang("sk_SK"), "sk"); EQ(std::string(T("title")), "Biblia"); EQ(setLang("CZ"), "cs"); EQ(setLang("ja"), "en");
 }
 TEST(menu_entry) {
     const std::string v = R"({"applications":{"PB_Chess":{"path":"x"},"UR_biblia":{}},"view":{"groups":[{"title":"@General","apps":["PB_Calc"]},{"title":"@Games","apps":["PB_Chess"]},{"title":"@User","apps":["UR_biblia"]}]}})";

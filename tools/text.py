@@ -1,6 +1,6 @@
 """Makes data/bible.dat from data/source/Biblia.jar and checks it: python tools/text.py
 Both sources come from https://spell.linux.sk/biblia-sk/. The words of the verses are never changed.
-Lines of the result: "#name|abbreviation" begins a book, "=" a chapter, every other line is a verse."""
+Lines of the result: "!key|value" at the beginning says what it is, "#name|abbreviation" begins a book, "=" a chapter, every other line is a verse."""
 import hashlib, os, re, struct, sys, zipfile, zlib
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SOURCES = {'data/source/Biblia.jar': '8a88c771c98ea1936104d3ebf06049b2203ba2e924c7064361179af2e15c2684',
@@ -9,6 +9,16 @@ ABBR = '''Gn Ex Lv Nm Dt Joz Sdc Rút 1Sam 2Sam 1Kr 2Kr 1Krn 2Krn Ezd Neh Tob Jd
 Ez Dan Oz Joel Am Abd Jon Mich Nah Hab Sof Ag Zach Mal 1Mach 2Mach Mt Mk Lk Jn Sk Rim 1Kor 2Kor Gal Ef Flp Kol 1Sol 2Sol
 1Tim 2Tim Tít Flm Hebr Jak 1Pt 2Pt 1Jn 2Jn 3Jn Júd Zjv'''.split()
 NAMES = {'1. Sonúnčanom': '1. Solúnčanom'}  # a mistake of the source
+
+HEAD = '''!id|sk
+!language|Slovenčina
+!title|Slovenský katolícky preklad
+!numbering|hebrew
+!sign|,
+!about|Starý zákon 1955, Nový zákon 1986. Vlastník práv: Spolok svätého Vojtecha, Trnava.
+!about|Elektronická verzia: Peter Michalík, Zdenko Podobný, Viliam Púčik (spell.linux.sk/biblia-sk).
+!about|“Spolok Svätého Vojtecha, Trnava is owner of the publishing rights for texts of old testament and new testament in Slovak catholic translation. We grant permission for using this texts of Bible in computer viewing programms, internet online bibles and mobile devices, and publishing this installation files on the internet.”
+'''
 
 
 def go_bible(path):
@@ -72,6 +82,7 @@ def main():
     equal = sum(o in mine for o in other)
     assert (len(other), equal) == (73, 73), (len(other), equal)
     with open('data/bible.dat', 'w', encoding='utf8', newline='\n') as f:
+        f.write(HEAD)
         for (name, book), abbr in zip(books, ABBR):
             f.write(f'#{name}|{abbr}\n' + ''.join('=\n' + ''.join(v + '\n' for v in c) for c in book))
     print('%d books, %d chapters, %d verses, ' % counts + f'{equal} books equal to SvkPS')

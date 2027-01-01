@@ -34,7 +34,7 @@ public:
     void exit() { store(); }
 
 private:
-    enum class Screen { Books, Chapters, Verses, Reading, Search, Marks, Settings, About, Broken };
+    enum class Screen { Books, Chapters, Verses, Reading, Search, Marks, Settings, Texts, About, Broken };
     enum class Window { None, Verse, Note };
     enum Align { LEFT, CENTER, RIGHT };
     struct Rect {
@@ -84,6 +84,14 @@ private:
     void chooseBook(int book);
     void chooseChapter(int chapter);
 
+    // texts.cpp
+    static std::string textFile(const std::string& id);
+    bool loadText(const std::string& id);
+    void chooseText();  // the first one to be read
+    void changeText(const std::string& id);
+    void drawTexts();
+    std::string stateFile() const;
+
     // about.cpp
     void drawAbout();
     void say(const std::string& words, const char* action = nullptr, std::function<void()> run = nullptr);
@@ -101,6 +109,7 @@ private:
     Bible bible_;
     Search search_;
     State state_;
+    std::string text_ = "sk";  // the translation that is read
     std::string stored_;  // as it is in the file
     Screen screen_ = Screen::Books, settingsFrom_ = Screen::Books;
     Screen list_ = Screen::Reading;  // Search or Marks when the verse was opened from there

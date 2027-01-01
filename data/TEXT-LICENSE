@@ -9,5 +9,22 @@ The electronic edition is published with these words:
   Slovak catholic translation. We grant permission for using this texts of Bible in computer viewing programms, internet
   online bibles and mobile devices, and publishing this installation files on the internet.
 
-The licence of the application (GPL-3.0) does not apply to this text. Only the format of the file was changed and the
+The licence of the application (GPL-3.0) does not apply to this text or to the others below. Only the format of the file was changed and the
 name of one book corrected; the verses are as published.
+
+
+bible-fr.dat: Sainte Bible néo-Crampon Libre, a modernisation of the French Catholic translation of Crampon
+
+  Copyright © 2022 Fraternité de Tibériade, https://ebible.org/Scriptures/details.php?id=francl
+  Creative Commons Attribution-ShareAlike 4.0 International, https://creativecommons.org/licenses/by-sa/4.0/
+  Changes: the format of the file, asterisks of notes left out, a dash in the place of Mt 24,36, which the source does not
+  have. This file is under the same licence.
+
+
+Public domain:
+
+  bible-en.dat  Douay-Rheims Bible, American edition of 1899     https://ebible.org (engDRA)
+  bible-la.dat  Vulgata Clementina, The Clementine Text Project  https://ebible.org (latVUC)
+  bible-de.dat  Joseph Franz Allioli, 4th edition, 1839          Emendatio (CC0), CrossWire GerAllioli1839
+  bible-es.dat  Félix Torres Amat, 1883-1884                     Emendatio (CC0), CrossWire SpaTorresAmat1884
+  bible-pl.dat  Jakub Wujek, edition of 1911                     Emendatio (CC0), CrossWire PolWujek1911

@@ -15,7 +15,11 @@ std::string fold(std::string_view s) {
             out += static_cast<char>(c + 32);
         } else if (c >= 0xC3 && c <= 0xC5 && i + 1 < s.size()) {
             const char p = plain[((c & 31) << 6 | (static_cast<unsigned char>(s[i + 1]) & 63)) - 0xC0];
-            if (p == ' ') out.append(s.substr(i, 2));
+            const int code = ((c & 31) << 6 | (static_cast<unsigned char>(s[i + 1]) & 63));
+            if (code == 0xC6 || code == 0xE6) out += "ae";
+            else if (code == 0x152 || code == 0x153) out += "oe";
+            else if (code == 0xDF) out += "ss";
+            else if (p == ' ') out.append(s.substr(i, 2));
             else out += p;
             ++i;
         } else {

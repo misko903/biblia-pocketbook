@@ -19,6 +19,6 @@ void keyboard(const std::string& title, const std::string& start);  // the answe
 void close();
 std::string version();  // of the application
 std::string language();
-std::string dataFile();  // the text of the Bible
+std::string dataFile();  // the Slovak text, the others are beside it: bible-en.dat
 std::string storage();  // root of the storage of the reader
 }  // namespace pf
