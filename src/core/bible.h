@@ -13,7 +13,7 @@ struct Book {
 };
 // What the file says about itself at its beginning.
 struct TextInfo {
-    std::string id, language, title;
+    std::string id, language, title, abbr;
     std::vector<std::string> about;
     bool vulgate = false;    // psalms, Joel and Malachi are counted as in the Vulgate, not as in the Hebrew text
     std::string sign = ",";  // between a chapter and a verse

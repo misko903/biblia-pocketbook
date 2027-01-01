@@ -1,4 +1,5 @@
 // The application on the reader.
+#include <ctime>
 #include <dlfcn.h>
 #include <inkview.h>
 
@@ -133,6 +134,13 @@ std::string version() {
     // a string of its own: the market reads the installed version from the program
     static const char* const volatile text = BIBLIA_VERSION;
     return text;
+}
+Time now() {
+    const std::time_t t = std::time(nullptr);
+    const std::tm* l = std::localtime(&t);
+    if (!l || l->tm_year < 125) return {};
+    const int y = 1900 + l->tm_year - 1;
+    return {y * 365 + y / 4 - y / 100 + y / 400 + l->tm_yday + 1, l->tm_hour};
 }
 std::string language() {
     const char* l = currentLang();

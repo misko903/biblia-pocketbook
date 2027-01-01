@@ -52,6 +52,7 @@ bool download(const std::string& url, const std::string& path, std::string& erro
 bool inverted() { return std::getenv("SIM_DARK") != nullptr; }
 void keyboard(const std::string&, const std::string&) { asking = true; std::printf("keyboard\n"); }
 void close() { closed = true; std::printf("closed\n"); }
+Time now() { return {std::atoi(env("SIM_DAY", "0")), std::atoi(env("SIM_HOUR", "9"))}; }
 std::string version() { return "1.2.3"; }
 std::string language() { return env("SIM_LANG", "sk"); }
 std::string dataFile() { return env("SIM_TEXT", "data/bible.dat"); }

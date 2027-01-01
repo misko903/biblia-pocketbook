@@ -13,6 +13,7 @@ struct State {
     Place origin;         // where the reading goes on after looking at a verse elsewhere,
     int originWord = 0;
     bool away = false;    // when this is set
+    int day = 0;  // when it was used the last time, see pf::now
     int fontSize = 3, spacing = 1;
     std::vector<Place> bookmarks;  // the newest one first
     std::set<Place> highlights;

@@ -13,6 +13,7 @@ NAMES = {'1. Sonúnčanom': '1. Solúnčanom'}  # a mistake of the source
 HEAD = '''!id|sk
 !language|Slovenčina
 !title|Slovenský katolícky preklad
+!abbr|SSV
 !numbering|hebrew
 !sign|,
 !about|Starý zákon 1955, Nový zákon 1986. Vlastník práv: Spolok svätého Vojtecha, Trnava.

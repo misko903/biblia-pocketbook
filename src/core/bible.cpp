@@ -18,6 +18,7 @@ TextInfo textInfo(std::string_view text) {
         if (key == "id") t.id = value;
         else if (key == "language") t.language = value;
         else if (key == "title") t.title = value;
+        else if (key == "abbr") t.abbr = value;
         else if (key == "about") t.about.push_back(value);
         else if (key == "numbering") t.vulgate = value == "vulgate";
         else if (key == "sign") t.sign = value;

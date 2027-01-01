@@ -12,7 +12,8 @@ OUT = 'build/check'
 TEXTS = 'sk la en de fr es pl'.split()  # in the order of the list
 BOOKMARK, HIGHLIGHT, COMPARE = 'tap 536 575', 'tap 536 705', 'tap 536 835'
 JOHN, CHAPTER3, VERSE16 = 'tap 619 921', 'tap 452 180', 'tap 619 510'
-READ, BOOKS, SEARCH, MARKS, MENU = (f'tap {x} 1400' for x in (107, 321, 536, 750, 965))
+HOME, READ, MARKS, SEARCH, MENU = (f'tap {x} 1400' for x in (107, 321, 536, 750, 965))
+BOOKS = 'tap 200 50'  # the place in the header of the reading
 FIELD, LARGER, SMALLER, UPDATE, ABOUT, TRANSLATION = 'tap 500 178', 'tap 922 242', 'tap 150 242', 'tap 300 1244', 'tap 780 1244', 'tap 500 1048'
 VIEW = '{"applications":{},"view":{"groups":[{"title":"@General","apps":["PB_Calc"]}]}}'
 
@@ -180,7 +181,7 @@ def updating(_):
 def translations(_):
     """Another translation opens at the same place, with the same marks; the way back is the same."""
     r = Reader('translations', '{"place":"Ž 23,1","font":3,"bookmarks":["Jn 1,1"],"highlights":["Ž 23,2","Ž 12,9"],"searches":["boh"]}')
-    choose = lambda text: (MENU, TRANSLATION, f'tap 500 {190 + 140 * TEXTS.index(text)}')
+    choose = lambda text: (MENU, TRANSLATION, f'tap 500 {202 + 166 * TEXTS.index(text)}')
     r.run('shot sk', MENU, TRANSLATION, 'shot list', 'back', 'back', *choose('en'), 'shot en', 'home')
     s = r.state()
     r.expect('English', (open(r.dir + '/system/biblia/text.cfg').read(), s['place'], s['font'], s['bookmarks'], s['highlights'], s['searches']), ('en\n', 'Ž 23,1', 3, ['Jn 1,1'], ['Ž 12,9', 'Ž 23,2'], ['boh']))
@@ -226,13 +227,13 @@ def comparing(_):
 def bar(_):
     """The bar at the bottom leads from every screen to every other."""
     r = Reader('bar', '{"place":"Gn 20,5"}')
-    main = {'read': READ, 'books': BOOKS, 'search': SEARCH, 'marks': MARKS, 'settings': MENU}
+    main = {'home': HOME, 'read': READ, 'search': SEARCH, 'marks': MARKS, 'settings': MENU}
     r.run('shot read0')
     for a, x in main.items():
         r.run(*sum(([x, f'shot {a}-1', y, x, f'shot {a}-{b}'] for b, y in main.items()), []), 'home')
         for b in main: r.same(f'{a}-1', f'{a}-{b}')
     r.same('read0', 'read-1')
-    r.run(BOOKS, JOHN, BOOKS, 'shot from-chapters', MENU, ABOUT, MENU, 'shot from-about', TRANSLATION, READ, 'shot from-texts', 'home')
+    r.run(BOOKS, 'shot books-1', JOHN, READ, BOOKS, 'shot from-chapters', MENU, ABOUT, MENU, 'shot from-about', TRANSLATION, READ, 'shot from-texts', 'home')
     r.same('from-chapters', 'books-1')
     r.same('from-about', 'settings-1')
     r.same('from-texts', 'read0')
@@ -242,6 +243,37 @@ def bar(_):
     n.same('a', 'b')
     r.bad += n.bad
     return r.result()
+
+
+def first_of_day(_):
+    """The home screen comes once a day, and nothing on it loses the place of reading."""
+    r = Reader('home', '{"place":"Gn 20,5","bookmarks":["Flp 4,13"]}', SIM_DAY='739999')
+    card, mark, compare, goes_on, last = 'tap 500 450', 'tap 300 794', 'tap 750 794', 'tap 500 990', 'tap 500 1206'
+    r.run('shot home', mark, 'shot marked', mark, 'shot home2', compare, 'shot compared', 'back', 'shot home3',
+          card, 'shot verse', 'back', 'shot home4', last, 'shot last', 'back', goes_on, 'shot reading', 'home')
+    for n in '234': r.same('home', 'home' + n)
+    r.same('home', 'marked', False)
+    r.same('home', 'verse', False)
+    r.place('Gn 20,5')
+    r.expect('bookmarks', r.state()['bookmarks'], ['Flp 4,13'])
+    r.run('shot again', 'home')  # the second time that day
+    r.same('reading', 'again')
+    r.run(HOME, compare, 'tap 500 500', 'shot other', READ, 'home')  # another translation from there
+    r.place('Gn 20,5')
+    r.env['SIM_DAY'] = '740000'
+    r.run('shot next-day', 'home')
+    r.same('home', 'next-day', False)
+    return r.result()
+
+
+def home_screen(lang):
+    bad = []
+    for i, size in enumerate(SIZES):
+        r = Reader(f'home-{lang}-{i}', '{"place":"Ž 119,90","bookmarks":["Sir 1,1"]}' if i % 2 else None, size=size, SIM_LANG=lang,
+                   SIM_DAY=str(740001 + 5 * LANGS.index(lang) + i), SIM_HOUR=str(7 * (i % 3) + 5))
+        r.run('shot home', 'home')
+        bad += r.result()[1]
+    return 'home-' + lang, bad
 
 
 def not_written(_):
@@ -351,7 +383,7 @@ def monkey(job):
 if __name__ == '__main__':
     sim.build()
     os.makedirs(OUT, exist_ok=True)
-    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, corners, updating, translations, comparing, bar, not_written, long_verse, marks, letters, turning, damaged)] + [(language, l) for l in LANGS]
+    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, corners, updating, translations, comparing, bar, first_of_day, not_written, long_verse, marks, letters, turning, damaged)] + [(f, l) for f in (language, home_screen) for l in LANGS]
     jobs += [(monkey, (s, i * 5 + k)) for i in range(2) for k, s in enumerate(SIZES)]
     jobs = [j for j in jobs if not sys.argv[1:] or j[0].__name__ in sys.argv[1:]]  # only some: check_screens.py marks
     with ThreadPoolExecutor(make.JOBS) as pool:

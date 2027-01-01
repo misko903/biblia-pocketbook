@@ -33,6 +33,7 @@ std::string saveState(const State& s, const Bible& b) {
     if (s.away) cJSON_AddStringToObject(root.get(), "origin", storedPlace(b, s.origin).c_str());
     if (s.opened && s.word) cJSON_AddNumberToObject(root.get(), "word", s.word);
     if (s.away && s.originWord) cJSON_AddNumberToObject(root.get(), "originWord", s.originWord);
+    if (s.day) cJSON_AddNumberToObject(root.get(), "day", s.day);
     cJSON_AddNumberToObject(root.get(), "font", s.fontSize);
     cJSON_AddNumberToObject(root.get(), "spacing", s.spacing);
     const auto add = [&](const char* key, const std::string& text) {
@@ -65,6 +66,7 @@ State loadState(const std::string& json, const Bible& b, bool* whole) {
     if (s.away) s.origin = placeIn(b, s.origin, b.info().vulgate);
     if (s.opened) number("word", 10000, s.word);
     if (s.away) number("originWord", 10000, s.originWord);
+    number("day", 1000000, s.day);
     number("font", State::FONTS, s.fontSize);
     number("spacing", State::SPACINGS, s.spacing);
     const cJSON* v = nullptr;

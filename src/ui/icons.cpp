@@ -16,6 +16,8 @@ namespace {
 const char* path(Icon icon) {
     switch (icon) {
         case Icon::Book: return "M50 28 Q34 17 9 20 L9 78 Q34 75 50 85 Q66 75 91 78 L91 20 Q66 17 50 28 L50 85";
+        case Icon::Home: return "M12 46 L50 14 L88 46 M22 39 L22 86 L42 86 L42 60 L58 60 L58 86 L78 86 L78 39";
+        case Icon::Check: return "M14 54 L40 78 L86 24";
         case Icon::List: return "M14 14 L42 14 L42 42 L14 42 Z M58 14 L86 14 L86 42 L58 42 Z M14 58 L42 58 L42 86 L14 86 Z M58 58 L86 58 L86 86 L58 86 Z";
         case Icon::Search: return "O43 43 30 M65 65 L90 90";
         case Icon::Bookmark: return "M25 11 L75 11 L75 89 L50 68 L25 89 Z";
@@ -102,8 +104,8 @@ void drawBox(int x, int y, int w, int h, int r, int t, int line, int inside, int
     r = std::max(0, std::min(r, std::min(w, h) / 2));
     pf::fill(x, y, w, h, t > 0 ? line : inside);
     if (t > 0) {
-        pf::fill(x + t, y + r, w - 2 * t, h - 2 * r, inside);
-        pf::fill(x + r, y + t, w - 2 * r, h - 2 * t, inside);
+        if (h > 2 * r) pf::fill(x + t, y + r, w - 2 * t, h - 2 * r, inside);
+        if (w > 2 * r) pf::fill(x + r, y + t, w - 2 * r, h - 2 * t, inside);
     }
     // the corners by the same filling as the straight lines, in pieces of one grey: then they look alike on the reader
     for (int j = 0; j < r; ++j) {

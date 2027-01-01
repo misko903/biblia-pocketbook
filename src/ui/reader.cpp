@@ -104,11 +104,10 @@ void App::drawReading() {
     const int w = pf::width(), left = u(56), size = fontSize(), line = lineHeight();
     const Place& p = state_.place;
     const std::string chapter = std::to_string(p.chapter + 1);
-    header(bible_.books()[p.book].name + " " + chapter, list_ == Screen::Reading);
-    buttons_.push_back({{u(140), 0, w - u(280), u(101)}, [this] {
-        chosen_ = state_.place;
-        open(bible_.books()[chosen_.book].chapters.size() > 1 ? Screen::Chapters : Screen::Verses);
-    }});
+    header("", list_ == Screen::Reading);
+    // the place and the translation, both can be changed here
+    const int next = pill(u(124), bible_.books()[p.book].name + " " + chapter, w - u(470), [this] { open(Screen::Books); }) + u(16);
+    pill(next, bible_.info().abbr, u(190), [this] { textsFrom_ = Screen::Reading; open(Screen::Texts); });
     if (page_ == 0) text(w / 2, top() + u(52), bible_.books()[p.book].name + " " + chapter, 54, CENTER, w - 2 * left, true);
     const std::vector<Piece>& pieces = pages_[page_].pieces;
     std::vector<int> highlighted;

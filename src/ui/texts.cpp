@@ -67,8 +67,9 @@ void App::changeText(const std::string& id) {
 
 // --- one verse in all of them ------------------------------------------------------------------
 
-void App::compare() {
-    const Place p = {state_.place.book, state_.place.chapter, window_verse_};
+void App::compare(const Place& p) {
+    compared_ = p;
+    comparedFrom_ = screen_;
     const auto from = std::chrono::steady_clock::now();
     versions_ = {{text_, bible_.info().title, label(bible_, p, true), std::string(bible_.verse(p))}};
     for (const char* id : TEXTS) {
@@ -102,9 +103,17 @@ void App::drawCompare() {
             pf::fill(left, y + height - 1, w, 1, 120);
             const std::string id = v.id;
             buttons_.push_back({{0, y, pf::width(), height}, [this, id] {  // reads on in that translation
-                state_.place.verse = window_verse_;
-                state_.word = 0;
-                changeText(id);
+                if (comparedFrom_ == Screen::Home || !state_.opened) {
+                    screen_ = Screen::Home;
+                    lookAt(compared_);
+                } else {
+                    state_.place.verse = compared_.verse;
+                    state_.word = 0;
+                    go(state_.place, false);
+                }
+                if (id != text_) return changeText(id);
+                draw(false);
+                save();
             }});
         }
         y += height;
@@ -119,18 +128,21 @@ void App::drawCompare() {
 
 void App::drawTexts() {
     header(T("translation"), false);
-    const int left = u(40), w = pf::width() - 2 * left, row = u(140);
-    int y = u(130);
+    const int left = u(40), w = pf::width() - 2 * left, row = u(166);
+    int y = u(124);
     for (const char* known : TEXTS) {
         std::string beginning;
         if (!readFile(textFile(known), beginning, 4096)) continue;
         const TextInfo t = textInfo(beginning);
         if (t.id != known) continue;
+        const Rect r = {left, y, w, row - u(10)};
         const bool chosen = t.id == text_;
-        const Rect r = {left, y, w, row - u(20)};
-        box(r, 16, chosen ? 0 : 3, chosen ? 0 : 255);
-        text(left + u(36), y + u(40), t.language, 36, LEFT, w - u(72), true, chosen ? 255 : 0);
-        text(left + u(36), y + u(84), t.title, 30, LEFT, w - u(72), false, chosen ? 255 : 0);
+        if (chosen) box(r, 30, 3, 225);
+        else if (y > u(124)) pf::fill(left + u(36), y - u(6), w - u(72), 1, 150);
+        text(left + u(36), y + u(32), t.abbr, 26, LEFT, w - u(150));
+        text(left + u(36), y + u(77), t.title, 38, LEFT, w - u(150), true);
+        text(left + u(36), y + u(122), t.language, 28, LEFT, w - u(150));
+        if (chosen) drawIcon(Icon::Check, left + w - u(66), y + r.h / 2, u(54), 0, 225);
         const std::string id = t.id;
         buttons_.push_back({r, [this, id] { changeText(id); }});
         y += row;

@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "bible.h"
+#include "daily.h"
 #include "icons.h"
 #include "layout.h"
 #include "platform.h"
@@ -34,7 +35,7 @@ public:
     void exit() { store(); }  // too late to say anything
 
 private:
-    enum class Screen { Books, Chapters, Verses, Reading, Search, Marks, Settings, Texts, Compare, About, Broken };
+    enum class Screen { Home, Books, Chapters, Verses, Reading, Search, Marks, Settings, Texts, Compare, About, Broken };
     enum class Window { None, Verse, Note };
     enum Align { LEFT, CENTER, RIGHT };
     struct Rect {
@@ -50,7 +51,8 @@ private:
     int bottom() const { return pf::height() - u(124); }  // where the bar begins
     int u(int v) const { return v * unit_ / 1000; }  // of a display 1072 pixels wide
     void fill(const Rect& r, int grey) { pf::fill(r.x, r.y, r.w, r.h, grey); }
-    void box(const Rect& r, int radius, int thick, int inside = 255, int line = 0) { drawBox(r.x, r.y, r.w, r.h, u(radius), thick ? std::max(1, u(thick)) : 0, line, inside, 255); }
+    void box(const Rect& r, int radius, int thick, int inside = 255, int line = 0, int outside = 255) { drawBox(r.x, r.y, r.w, r.h, u(radius), thick ? std::max(1, u(thick)) : 0, line, inside, outside); }
+    int pill(int x, const std::string& label, int maxWidth, std::function<void()> action);  // in the header; returns its right edge
     void text(int x, int y, const std::string& s, int size, Align align, int maxWidth, bool bold = false, int grey = 0);
     int paragraph(int x, int y, int w, const std::string& s, int size, int maxLines = 100, bool bold = false);  // returns where the next line would be
     void arrow(int x, int y, int direction, std::function<void()> action);
@@ -67,8 +69,14 @@ private:
     void turn(int direction);
     void loadStored();
     bool save(bool written = true);  // stores, and says it once when that fails; after drawing
+    std::vector<Place> marksOf(const Place& p, bool highlights) const;
+    void toggle(const Place& p, bool highlights);  // a mark
     Place nearest(const Place& p) const { return placeIn(bible_, p, bible_.info().vulgate); }  // of a mark
     bool prepareMenu();  // true when the entry in the menu of the reader is new
+
+    // home.cpp
+    void drawHome();
+    int card(int y, int h, const std::string& name, const std::string& title, const std::string& words, std::function<void()> action);
 
     // reader.cpp
     void drawReading();
@@ -94,7 +102,7 @@ private:
     void chooseText();  // the first one to be read
     void changeText(const std::string& id);
     void drawTexts();
-    void compare();  // the verse of the window
+    void compare(const Place& p);
     void drawCompare();
 
     // about.cpp
@@ -144,6 +152,9 @@ private:
     std::vector<Version> versions_;  // of the compared verse
     int version_ = 0;            // the first one on the page,
     std::vector<int> versionPages_;  // and that of every page
+    Place compared_;
+    Screen comparedFrom_ = Screen::Reading, textsFrom_ = Screen::Settings;  // where the arrow back leads
+    Screen shown_ = Screen::Books;
     bool warned_ = false;        // that the state cannot be written
     bool highlights_ = false;    // Marks shows them instead of the bookmarks
 };

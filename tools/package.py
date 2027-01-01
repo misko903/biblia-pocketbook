@@ -10,7 +10,7 @@ from elftools.elf.elffile import ELFFile
 VERSION = sys.argv[1]
 TARGETS = {'allwinner': ('arm-linux-gnueabi.2.17', 'cortex_a7', '/lib/ld-linux.so.3'),
            'rk3566': ('arm-linux-gnueabihf.2.31', 'cortex_a55', '/lib/ld-linux-armhf.so.3')}
-SOURCES = make.CORE + ['src/ui/' + f for f in ('app.cpp', 'reader.cpp', 'picker.cpp', 'lists.cpp', 'icons.cpp', 'about.cpp', 'texts.cpp', 'files.cpp', 'net.cpp', 'platform_inkview.cpp')]
+SOURCES = make.CORE + ['src/ui/' + f for f in ('app.cpp', 'reader.cpp', 'picker.cpp', 'lists.cpp', 'icons.cpp', 'about.cpp', 'texts.cpp', 'home.cpp', 'files.cpp', 'net.cpp', 'platform_inkview.cpp')]
 
 
 def build(name):

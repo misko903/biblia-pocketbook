@@ -168,7 +168,7 @@ void App::drawSettings() {
                                      [&](const std::string& s, bool number) { return pf::textWidth(s, number ? size * 6 / 10 : size, number); });
     for (const Piece& k : pages[0].pieces) pf::text(left + inside + k.x, frame.y + u(15) + k.y - (k.number ? size * 2 / 10 : 0), k.text, k.number ? size * 6 / 10 : size, 0, k.number);
     text(left, u(960), T("translation"), 34, LEFT, w, true);
-    button({left, u(1000), w, u(96)}, bible_.info().title, [this] { open(Screen::Texts); }, false, 34, Icon::Book);
+    button({left, u(1000), w, u(96)}, bible_.info().title, [this] { textsFrom_ = Screen::Settings; open(Screen::Texts); }, false, 34, Icon::Book);
     const int half = w / 2 - u(8), y = bottom() - u(130);
     button({left, y, half, u(100)}, T("update"), [this] { lookForUpdate(); }, false, 34, Icon::Update);
     button({left + w - half, y, half, u(100)}, T("about"), [this] { open(Screen::About); }, false, 34, Icon::Info);

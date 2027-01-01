@@ -22,6 +22,7 @@ TEXTS = {
     'es': ('SpaTorresAmat1884', None, 'Español', 'Biblia de Torres Amat 1884', 'vulgate', ',', ['Traducción católica de la Vulgata por Félix Torres Amat, Barcelona 1883–1884. Ortografía de la edición.', 'Dominio público. Texto electrónico: Emendatio (emendatio.reverdin.eu), CC0, CrossWire.']),
     'pl': ('PolWujek1911', None, 'Polski', 'Biblia Jakuba Wujka 1911', 'vulgate', ',', ['Katolicki przekład z Wulgaty ks. Jakuba Wujka, wydanie z 1911 roku. Pisownia wydania.', 'Domena publiczna. Tekst elektroniczny: Emendatio (emendatio.reverdin.eu), CC0, CrossWire.']),
 }
+ABBR = {'en': 'DRC', 'la': 'VUL', 'de': 'ALL', 'fr': 'NCL', 'es': 'TA', 'pl': 'WUJ'}
 NAMES = {
 'en': '''Genesis|Gen Exodus|Ex Leviticus|Lev Numbers|Num Deuteronomy|Deut Joshua|Josh Judges|Judg Ruth|Ruth 1_Samuel|1Sam 2_Samuel|2Sam 1_Kings|1Kgs
 2_Kings|2Kgs 1_Chronicles|1Chr 2_Chronicles|2Chr Ezra|Ezra Nehemiah|Neh Tobit|Tob Judith|Jdt Esther|Esth Job|Job Psalms|Ps Proverbs|Prov
@@ -137,7 +138,7 @@ def main():
             equal += f', {len(other)} different: {other[:30]}'
             assert same > .8 * len(b) and len(other) < .005 * len(b), equal
         with open(f'data/bible-{lang}.dat', 'w', encoding='utf8', newline='\n') as f:
-            f.write(f'!id|{lang}\n!language|{own}\n!title|{title}\n!numbering|{numbering}\n!sign|{sign}\n' + ''.join(f'!about|{a}\n' for a in about))
+            f.write(f'!id|{lang}\n!language|{own}\n!title|{title}\n!abbr|{ABBR[lang]}\n!numbering|{numbering}\n!sign|{sign}\n' + ''.join(f'!about|{a}\n' for a in about))
             for (name, abbr), book in zip(names, books):
                 f.write(f'#{name}|{abbr}\n' + ''.join('=\n' + ''.join(v + '\n' for v in c) for c in book))
         print(lang, sum(map(len, books)), 'chapters', len(verses), 'verses, not in the source:', gaps, equal)

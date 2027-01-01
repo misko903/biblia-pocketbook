@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <iterator>
 
 #include "desktop.h"
 #include "files.h"
@@ -27,6 +28,9 @@ void App::start() {
     }
     loadStored();
     if (state_.opened) go(state_.place, false);
+    const int day = pf::now().day;
+    if (day && state_.day != day) screen_ = Screen::Home;  // the first time today
+    state_.day = day;
     if (prepareMenu()) window_ = Window::Note, note_ = T("menu_added");
 }
 
@@ -171,26 +175,38 @@ void App::header(const std::string& title, bool closes) {
     pf::fill(0, u(101), w, std::max(1, u(2)), 0);
 }
 
+int App::pill(int x, const std::string& label, int maxWidth, std::function<void()> action) {
+    const int w = std::min(maxWidth, pf::textWidth(label, u(36), true) + u(56));
+    box({x, u(14), w, u(74)}, 37, 3);
+    text(x + w / 2, u(51), label, 36, CENTER, w - u(40), true);
+    buttons_.push_back({{x, 0, w, u(101)}, std::move(action)});
+    return x + w;
+}
+
 void App::drawBar() {
     struct Item { Icon icon; std::string name; bool here; std::function<void()> action; };
     const auto in = [this](std::initializer_list<Screen> screens) { return std::find(screens.begin(), screens.end(), screen_) != screens.end(); };
     const auto list = [this](Screen s) { return [this, s] { if (screen_ != Screen::Search && screen_ != Screen::Marks) list_ = Screen::Reading; open(s); }; };
     const bool returns = screen_ == Screen::Reading && state_.away;  // to the place of reading
+    const bool texts = screen_ == Screen::Texts, home = screen_ == Screen::Home || (screen_ == Screen::Compare && comparedFrom_ == Screen::Home);
+    const bool settings = in({Screen::Settings, Screen::About}) || (texts && textsFrom_ == Screen::Settings);
     std::vector<Item> items;
+    items.push_back({Icon::Home, T("home"), home, [this] { list_ = Screen::Reading; open(Screen::Home); }});
     if (returns) items.push_back({Icon::Return, label(bible_, state_.origin, true), true, [this] { comeBack(); }});
-    else items.push_back({Icon::Book, T("reading"), in({Screen::Reading, Screen::Compare}), [this] { if (state_.opened) list_ = Screen::Reading, open(Screen::Reading); }});
-    items.push_back({Icon::List, T("books"), in({Screen::Books, Screen::Chapters, Screen::Verses}), [this] { open(Screen::Books); }});
-    items.push_back({Icon::Search, T("search"), in({Screen::Search}), list(Screen::Search)});
+    else items.push_back({Icon::Book, T("title"), !home && !settings && !in({Screen::Marks, Screen::Search}), [this] { list_ = Screen::Reading; open(state_.opened ? Screen::Reading : Screen::Books); }});
     items.push_back({Icon::Bookmark, T("marks"), in({Screen::Marks}), list(Screen::Marks)});
-    items.push_back({Icon::Settings, T("settings"), in({Screen::Settings, Screen::Texts, Screen::About}), [this] { screen_ == Screen::Settings ? draw(false) : screen_ == Screen::Texts || screen_ == Screen::About ? back() : menu(); }});
+    items.push_back({Icon::Search, T("search"), in({Screen::Search}), list(Screen::Search)});
+    items.push_back({Icon::Settings, T("settings"), settings, [this, settings, texts] {
+        if (!settings) settingsFrom_ = texts ? Screen::Reading : screen_;
+        open(Screen::Settings);
+    }});
     const int y = bottom(), n = static_cast<int>(items.size());
     pf::fill(0, y, pf::width(), std::max(1, u(2)), 0);
     for (int i = 0; i < n; ++i) {
         const int x = pf::width() * i / n, w = pf::width() * (i + 1) / n - x, middle = x + w / 2;
-        const int grey = i || state_.opened ? 0 : 150;  // nothing to read yet
-        if (items[i].here && !returns) pf::fill(x + u(24), y, w - u(48), u(8), 0);
-        drawIcon(items[i].icon, middle, y + u(46), u(50), grey, 255);
-        text(middle, y + u(95), items[i].name, 27, CENTER, w - u(16), items[i].here, grey);
+        if (items[i].here && items[i].icon != Icon::Return) pf::fill(x + u(24), y, w - u(48), u(8), 0);
+        drawIcon(items[i].icon, middle, y + u(46), u(50), 0, 255);
+        text(middle, y + u(95), items[i].name, 27, CENTER, w - u(16), items[i].here);
         buttons_.push_back({{x, y, w, pf::height() - y}, items[i].action});
     }
 }
@@ -204,6 +220,7 @@ void App::draw(bool full) {
     buttons_.clear();
     pf::fill(0, 0, pf::width(), pf::height(), 255);
     switch (screen_) {
+        case Screen::Home: drawHome(); break;
         case Screen::Books: drawBooks(); break;
         case Screen::Chapters: case Screen::Verses: drawNumbers(); break;
         case Screen::Reading: drawReading(); break;
@@ -217,6 +234,8 @@ void App::draw(bool full) {
     }
     if (screen_ != Screen::Broken) drawBar();
     if (window_ != Window::None) drawWindow();
+    full = full || (shown_ == Screen::Home && screen_ != Screen::Home);  // after the large black card
+    shown_ = screen_;
     if (full || ++quick_ >= FULL_EVERY) {
         quick_ = 0;
         pf::updateAll();
@@ -253,22 +272,24 @@ void App::drawWindow() {
         text(b.x + u(100), b.y + b.h / 2, T(key), 36, LEFT, b.w - u(110));
         buttons_.push_back({b, std::move(action)});
     };
-    // a mark of a verse that this translation does not have belongs to the nearest one
-    std::vector<Place> bookmarks, highlights;
-    for (const Place& m : state_.bookmarks) if (nearest(m) == p) bookmarks.push_back(m);
-    for (const Place& m : state_.highlights) if (nearest(m) == p) highlights.push_back(m);
-    line(0, Icon::Bookmark, bookmarks.empty() ? "bookmark_add" : "bookmark_remove", [this, p, close, bookmarks] {
-        for (const Place& m : bookmarks.empty() ? std::vector<Place>{p} : bookmarks) state_.toggleBookmark(m);
-        close();
-        save();
-    });
-    line(1, Icon::Marker, highlights.empty() ? "highlight_add" : "highlight_remove", [this, p, close, highlights] {
-        for (const Place& m : highlights.empty() ? std::vector<Place>{p} : highlights) state_.toggleHighlight(m);
-        close();
-        save();
-    });
-    line(2, Icon::Book, "compare", [this] { compare(); });
+    line(0, Icon::Bookmark, marksOf(p, false).empty() ? "bookmark_add" : "bookmark_remove", [this, p, close] { toggle(p, false); close(); save(); });
+    line(1, Icon::Marker, marksOf(p, true).empty() ? "highlight_add" : "highlight_remove", [this, p, close] { toggle(p, true); close(); save(); });
+    line(2, Icon::Book, "compare", [this, p] { compare(p); });
     line(3, Icon::Close, "close", close);
+}
+
+// A mark of a verse that this translation does not have belongs to the nearest one.
+std::vector<Place> App::marksOf(const Place& p, bool highlights) const {
+    std::vector<Place> out;
+    if (highlights) std::copy_if(state_.highlights.begin(), state_.highlights.end(), std::back_inserter(out), [&](const Place& m) { return nearest(m) == p; });
+    else std::copy_if(state_.bookmarks.begin(), state_.bookmarks.end(), std::back_inserter(out), [&](const Place& m) { return nearest(m) == p; });
+    return out;
+}
+
+void App::toggle(const Place& p, bool highlights) {
+    std::vector<Place> marks = marksOf(p, highlights);
+    if (marks.empty()) marks.push_back(p);
+    for (const Place& m : marks) highlights ? state_.toggleHighlight(m) : state_.toggleBookmark(m);
 }
 
 void App::drawBroken() {
@@ -348,6 +369,7 @@ void App::back() {
     }
     const Screen reading = state_.opened ? Screen::Reading : Screen::Books;
     switch (screen_) {
+        case Screen::Home: return home();
         case Screen::Verses: return open(bible_.books()[chosen_.book].chapters.size() > 1 ? Screen::Chapters : Screen::Books);
         case Screen::Chapters: return open(Screen::Books);
         case Screen::Books: return state_.opened ? open(reading) : home();
@@ -355,8 +377,9 @@ void App::back() {
             if (state_.away) return comeBack();
             return open(reading);
         case Screen::Settings: return open(settingsFrom_);
-        case Screen::Texts: case Screen::About: return open(Screen::Settings);
-        case Screen::Compare: return open(Screen::Reading);
+        case Screen::About: return open(Screen::Settings);
+        case Screen::Texts: return open(textsFrom_);
+        case Screen::Compare: return open(comparedFrom_);
         case Screen::Reading:
             if (list_ == Screen::Reading) return home();
             screen_ = list_;  // to the same page of the list
