@@ -17,6 +17,7 @@ bool download(const std::string& url, const std::string& path, std::string& erro
 bool inverted();  // the reader shows everything turned over: its dark mode
 void keyboard(const std::string& title, const std::string& start);  // the answer comes to App::typed
 void close();
+void systemPanel();  // opens the panel of the reader with the light, Wi-Fi and the clock
 struct Time { int day = 0, hour = 12; };  // day: a number that grows; 0 when the clock is not set
 Time now();
 std::string version();  // of the application

@@ -33,7 +33,7 @@ class Reader:
 
     def run(self, *script):
         log = sim.run('\n'.join(script), self.dir, self.size, **self.env)
-        self.bad += [l for l in log if l not in ('keyboard', 'closed') and not l.startswith('U ')]
+        self.bad += [l for l in log if l not in ('keyboard', 'closed', 'panel') and not l.startswith('U ')]
         return log
 
     def state(self): return json.load(open(self.file, encoding='utf8'))
@@ -245,6 +245,17 @@ def bar(_):
     return r.result()
 
 
+def system_panel(_):
+    """Pulled down from the top or by a tap on the free part of the header; the buttons there and the pages stay as they are."""
+    r = Reader('panel', '{"place":"Gn 20,5"}')
+    for what, steps, wanted in (('pulled', ['pull 536 10 400'], True), ('from a button', ['pull 200 50 300'], True), ('tap', ['tap 800 40'], True), ('home', [HOME, 'tap 800 40'], True),
+                                ('button', [BOOKS], False), ('down the page', ['pull 536 600 900'], False), ('window', ['hold 500 600', 'pull 536 10 400'], False), ('page', ['next', 'previous'], False)):
+        r.expect(what, 'panel' in r.run('shot a', *steps, 'shot b', 'home'), wanted)
+        if wanted and what != 'home': r.same('a', 'b')
+        if wanted: r.place('Gn 20,5')
+    return r.result()
+
+
 def first_of_day(_):
     """The home screen comes once a day, and nothing on it loses the place of reading."""
     r = Reader('home', '{"place":"Gn 20,5","bookmarks":["Flp 4,13"]}', SIM_DAY='739999')
@@ -373,7 +384,7 @@ def monkey(job):
     for i in range(300):
         x, y = rnd.randrange(size[0]), rnd.choice((rnd.randrange(size[1]), rnd.randrange(size[1] // 14, size[1]), size[1] - 20))
         if x < size[0] // 8 and y < size[1] // 12: continue  # the cross ends the application
-        script.append(rnd.choice([f'tap {x} {y}'] * 12 + [f'hold {x} {y}', 'next', 'previous', 'type boh', 'type Ž 119', 'cancel', 'menu', f'swipe {x} {size[0] - x} {y}']))
+        script.append(rnd.choice([f'tap {x} {y}'] * 12 + [f'hold {x} {y}', 'next', 'previous', 'type boh', 'type Ž 119', 'cancel', 'menu', f'swipe {x} {size[0] - x} {y}', f'pull {x} {y} {size[1] - y}']))
         if i % 12 == 0: script.append('shot last')
     r.run(*script, 'shot last')
     r.bad = [b for b in r.bad if b != 'no keyboard']
@@ -383,7 +394,7 @@ def monkey(job):
 if __name__ == '__main__':
     sim.build()
     os.makedirs(OUT, exist_ok=True)
-    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, corners, updating, translations, comparing, bar, first_of_day, not_written, long_verse, marks, letters, turning, damaged)] + [(f, l) for f in (language, home_screen) for l in LANGS]
+    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, corners, updating, translations, comparing, bar, system_panel, first_of_day, not_written, long_verse, marks, letters, turning, damaged)] + [(f, l) for f in (language, home_screen) for l in LANGS]
     jobs += [(monkey, (s, i * 5 + k)) for i in range(2) for k, s in enumerate(SIZES)]
     jobs = [j for j in jobs if not sys.argv[1:] or j[0].__name__ in sys.argv[1:]]  # only some: check_screens.py marks
     with ThreadPoolExecutor(make.JOBS) as pool:

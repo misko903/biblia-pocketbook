@@ -52,6 +52,7 @@ bool download(const std::string& url, const std::string& path, std::string& erro
 bool inverted() { return std::getenv("SIM_DARK") != nullptr; }
 void keyboard(const std::string&, const std::string&) { asking = true; std::printf("keyboard\n"); }
 void close() { closed = true; std::printf("closed\n"); }
+void systemPanel() { std::printf("panel\n"); }
 Time now() { return {std::atoi(env("SIM_DAY", "0")), std::atoi(env("SIM_HOUR", "9"))}; }
 std::string version() { return "1.2.3"; }
 std::string language() { return env("SIM_LANG", "sk"); }
@@ -74,6 +75,7 @@ int main() {
         in >> cmd;
         if (cmd == "tap") { in >> x >> y; app.press(x, y); app.tap(x, y); }
         else if (cmd == "hold") { in >> x >> y; app.press(x, y); app.hold(x, y); app.tap(x, y); }  // the finger goes up at the end
+        else if (cmd == "pull") { int to = 0; in >> x >> y >> to; app.press(x, y); app.tap(x, to); }
         else if (cmd == "swipe") { int to = 0; in >> x >> to >> y; app.press(x, y); app.tap(to, y); }
         else if (cmd == "type" || cmd == "cancel") {
             std::getline(in >> std::ws, name);

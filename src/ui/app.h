@@ -134,7 +134,7 @@ private:
     std::function<void()> noteRun_;
     bool busy_ = false, confirmed_ = false;  // waiting for the network; this version has started well
     int unit_ = 1000;
-    int pressedX_ = -1;
+    int pressedX_ = -1, pressedY_ = -1;
     bool held_ = false;
 
     std::vector<Page> pages_;

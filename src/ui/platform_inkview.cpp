@@ -58,6 +58,7 @@ int handler(int type, int par1, int par2) {
     }
     if (!app) return 0;
     switch (type) {
+        case EVT_CONTROL_PANEL_ABOUT_TO_OPEN: logLine("system panel opens"); break;
         case EVT_SHOW: hidden = false; app->show(); break;
         case INVERTED:  // the reader turns over what is on the display itself; a drawing would cover the keyboard or another program
             if (asking) FullUpdate();
@@ -134,6 +135,14 @@ std::string version() {
     // a string of its own: the market reads the installed version from the program
     static const char* const volatile text = BIBLIA_VERSION;
     return text;
+}
+// The strip of the reader is off, so that it takes no room; its panel lies over the application and goes away again.
+void systemPanel() {
+    const auto open = reinterpret_cast<void (*)(control_panel*)>(dlsym(RTLD_DEFAULT, "OpenControlPanel"));
+    logLine(open ? "system panel" : "system panel: not in this firmware");
+    if (!open) return;
+    static control_panel none = {0};
+    open(&none);
 }
 Time now() {
     const std::time_t t = std::time(nullptr);

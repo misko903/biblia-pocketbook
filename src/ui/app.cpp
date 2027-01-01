@@ -173,6 +173,7 @@ void App::header(const std::string& title, bool closes) {
     }
     text(w / 2, y, title, 38, CENTER, w - u(440), true);
     pf::fill(0, u(101), w, std::max(1, u(2)), 0);
+    pf::fill(w / 2 - u(40), u(5), u(80), std::max(2, u(5)), 120);  // the panel of the reader can be pulled down here
 }
 
 int App::pill(int x, const std::string& label, int maxWidth, std::function<void()> action) {
@@ -299,9 +300,10 @@ void App::drawBroken() {
 
 // --- fingers and keys ------------------------------------------------------------------------
 
-void App::press(int x, int) {
+void App::press(int x, int y) {
     held_ = false;
     pressedX_ = x;
+    pressedY_ = y;
 }
 
 void App::hold(int x, int y) {
@@ -324,6 +326,7 @@ void App::tap(int x, int y) {
         return;
     }
     if (from < 0) return;  // it went down on the keyboard or on something else over the application
+    if (window_ == Window::None && pressedY_ < top() && y - pressedY_ > pf::height() / 20 && y - pressedY_ > std::abs(x - from)) return pf::systemPanel();
     if (window_ == Window::None && std::abs(x - from) > pf::width() / 8) return turn(x < from ? 1 : -1);
     for (size_t i = 0; i < buttons_.size(); ++i)
         if (buttons_[i].r.has(x, y)) {
@@ -333,6 +336,8 @@ void App::tap(int x, int y) {
     if (window_ != Window::None) {
         window_ = Window::None;
         draw(false);
+    } else if (y < u(101)) {
+        pf::systemPanel();
     } else if (screen_ == Screen::Reading && y >= top() && y < bottom()) {
         turn(x < pf::width() / 3 ? -1 : 1);
     }
