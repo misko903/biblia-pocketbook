@@ -57,3 +57,5 @@
 {"start", "Empezar a leer"},
 {"last_bookmark", "Último marcador"},
 {"panel_hint", "Deslice el dedo desde el borde superior hacia abajo. Se abre el panel del lector, con la luz y el wifi."},
+{"hide", "Ocultar"},
+{"show", "Mostrar"},

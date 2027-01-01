@@ -300,12 +300,32 @@ def first_of_day(_):
     return r.result()
 
 
+def verse_hidden(_):
+    """The verse of the day can be put away and shown again; while it is away, no day begins at home."""
+    r = Reader('hidden', '{"place":"Gn 20,5","bookmarks":["Flp 4,13"]}', SIM_DAY='739999')
+    change, goes_on = 'tap 940 262', 'tap 500 430'  # the cards below move up
+    r.run('shot shown', change, 'shot hidden', 'home')
+    r.same('shown', 'hidden', False)
+    r.env['SIM_DAY'] = '740000'
+    r.run('shot start', HOME, 'shot hidden2', goes_on, 'shot reading', 'home')
+    r.same('hidden', 'hidden2')
+    r.same('start', 'reading')
+    r.place('Gn 20,5')
+    r.run(HOME, change, 'shot back', 'home')
+    r.same('back', 'hidden', False)
+    r.env['SIM_DAY'] = '739999'
+    r.run('shot shown2', 'home')  # another day: at home again
+    r.same('shown', 'shown2')
+    return r.result()
+
+
 def home_screen(lang):
     bad = []
     for i, size in enumerate(SIZES):
         r = Reader(f'home-{lang}-{i}', '{"place":"Ž 119,90","bookmarks":["Sir 1,1"]}' if i % 2 else None, size=size, SIM_LANG=lang,
                    SIM_DAY=str(740001 + 5 * LANGS.index(lang) + i), SIM_HOUR=str(7 * (i % 3) + 5))
-        r.run('shot home', 'home')
+        r.run('shot home', 'tap %d %d' % tuple(v * min(size[0] * 1000 // 1072, size[1] * 1000 // 1448) // 1000 for v in (940, 262)), 'shot hidden', 'home')
+        r.expect('hidden', r.state().get('verseHidden'), True)
         bad += r.result()[1]
     return 'home-' + lang, bad
 
@@ -417,7 +437,7 @@ def monkey(job):
 if __name__ == '__main__':
     sim.build()
     os.makedirs(OUT, exist_ok=True)
-    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, corners, updating, translations, comparing, bar, system_panel, first_of_day, not_written, long_verse, marks, letters, turning, damaged)] + [(f, l) for f in (language, home_screen, panel_hint) for l in LANGS]
+    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, corners, updating, translations, comparing, bar, system_panel, first_of_day, verse_hidden, not_written, long_verse, marks, letters, turning, damaged)] + [(f, l) for f in (language, home_screen, panel_hint) for l in LANGS]
     jobs += [(monkey, (s, i * 5 + k)) for i in range(2) for k, s in enumerate(SIZES)]
     jobs = [j for j in jobs if not sys.argv[1:] or j[0].__name__ in sys.argv[1:]]  # only some: check_screens.py marks
     with ThreadPoolExecutor(make.JOBS) as pool:

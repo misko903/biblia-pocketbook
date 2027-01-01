@@ -57,3 +57,5 @@
 {"start", "Počni čitati"},
 {"last_bookmark", "Zadnja oznaka"},
 {"panel_hint", "Povucite prstom od gornjeg ruba prema dolje. Otvorit će se traka čitača sa svjetlom i Wi-Fi mrežom."},
+{"hide", "Sakrij"},
+{"show", "Prikaži"},

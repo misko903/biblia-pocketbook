@@ -29,7 +29,7 @@ void App::start() {
     loadStored();
     if (state_.opened) go(state_.place, false);
     const int day = pf::now().day;
-    if (day && state_.day != day) screen_ = Screen::Home;  // the first time today
+    if (day && state_.day != day && !state_.verseHidden) screen_ = Screen::Home;  // the first time today
     state_.day = day;
     if (prepareMenu()) window_ = Window::Note, note_ = T("menu_added");
     else if (!state_.panelShown) window_ = Window::Panel, state_.panelShown = true;

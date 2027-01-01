@@ -57,3 +57,5 @@
 {"start", "Inizia a leggere"},
 {"last_bookmark", "Ultimo segnalibro"},
 {"panel_hint", "Scorrere il dito dal bordo superiore verso il basso. Si apre il pannello del lettore, con la luce e il Wi-Fi."},
+{"hide", "Nascondi"},
+{"show", "Mostra"},

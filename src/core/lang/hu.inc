@@ -57,3 +57,5 @@
 {"start", "Olvasás kezdése"},
 {"last_bookmark", "Utolsó könyvjelző"},
 {"panel_hint", "Húzza az ujját a felső széltől lefelé. Megnyílik az olvasó panelje a világítással és a Wi-Fivel."},
+{"hide", "Elrejtés"},
+{"show", "Megjelenítés"},

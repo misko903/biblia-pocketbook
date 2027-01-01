@@ -57,3 +57,5 @@
 {"start", "Začať čítať"},
 {"last_bookmark", "Posledná záložka"},
 {"panel_hint", "Potiahnite prstom od horného okraja nadol. Otvorí sa lišta čítačky so svetlom a Wi-Fi."},
+{"hide", "Skryť"},
+{"show", "Zobraziť"},

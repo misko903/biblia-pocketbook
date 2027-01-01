@@ -57,3 +57,5 @@
 {"start", "Start reading"},
 {"last_bookmark", "Latest bookmark"},
 {"panel_hint", "Swipe down from the top edge. The panel of the reader opens, with the light and Wi-Fi."},
+{"hide", "Hide"},
+{"show", "Show"},

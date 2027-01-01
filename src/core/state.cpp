@@ -34,6 +34,7 @@ std::string saveState(const State& s, const Bible& b) {
     if (s.opened && s.word) cJSON_AddNumberToObject(root.get(), "word", s.word);
     if (s.away && s.originWord) cJSON_AddNumberToObject(root.get(), "originWord", s.originWord);
     if (s.day) cJSON_AddNumberToObject(root.get(), "day", s.day);
+    if (s.verseHidden) cJSON_AddBoolToObject(root.get(), "verseHidden", true);
     if (s.panelShown) cJSON_AddBoolToObject(root.get(), "panelShown", true);
     cJSON_AddNumberToObject(root.get(), "font", s.fontSize);
     cJSON_AddNumberToObject(root.get(), "spacing", s.spacing);
@@ -68,6 +69,7 @@ State loadState(const std::string& json, const Bible& b, bool* whole) {
     if (s.opened) number("word", 10000, s.word);
     if (s.away) number("originWord", 10000, s.originWord);
     number("day", 1000000, s.day);
+    s.verseHidden = cJSON_IsTrue(item("verseHidden"));
     s.panelShown = cJSON_IsTrue(item("panelShown"));
     number("font", State::FONTS, s.fontSize);
     number("spacing", State::SPACINGS, s.spacing);

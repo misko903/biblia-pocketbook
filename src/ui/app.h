@@ -78,6 +78,7 @@ private:
 
     // home.cpp
     void drawHome();
+    int drawDaily(int y, int day);  // its verse, or the line that shows it again; returns where the next card begins
     int card(int y, int h, const std::string& name, const std::string& title, const std::string& words, std::function<void()> action);
 
     // reader.cpp
