@@ -26,7 +26,7 @@ The whole Catholic Bible in seven languages for PocketBook e-readers. Reading ne
 - Notes to verses: the same window; while reading, an icon at the margin shows them, and a tap on it opens the note. All of them are in Bookmarks
 - A verse compared in all translations: the same window; tap a translation there to read on in it
 - Eight sizes of letters, three line spacings, dark mode together with the reader (firmware 6.8 and newer)
-- The system panel of the reader takes no room: swipe down from the top, tap the black tab with an arrow at the upper edge or an empty place in the header; the application points this out once, at the first start
+- The system panel of the reader takes no room: swipe down from the top, tap the grey tab with an arrow at the upper edge or an empty place in the header; the application points this out once, at the first start
 - Pages turned by tapping, swiping or with the keys
 - Interface: Croatian, Czech, Dutch, English, French, German, Hungarian, Italian, Polish, Portuguese, Romanian, Slovak, Slovenian, Spanish, Ukrainian
 - Updates right from the reader, only when you ask for them; otherwise the application does not connect to the internet
