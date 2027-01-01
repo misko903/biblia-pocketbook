@@ -158,7 +158,7 @@ void App::button(const Rect& r, const std::string& label, std::function<void()> 
     buttons_.push_back({r, std::move(action)});
 }
 
-// Left the cross that ends the application or the arrow back, right the settings.
+// Left the cross that ends the application or the arrow back.
 void App::header(const std::string& title, bool closes) {
     const int w = pf::width(), y = u(52);
     if (closes) {
@@ -167,12 +167,32 @@ void App::header(const std::string& title, bool closes) {
     } else {
         arrow(u(56), y, -1, [this] { back(); });
     }
-    if (screen_ != Screen::Settings && screen_ != Screen::About && screen_ != Screen::Texts && screen_ != Screen::Compare) {
-        drawIcon(Icon::Settings, w - u(56), y, u(56), 0, 255);
-        buttons_.push_back({{w - u(120), 0, u(120), u(101)}, [this] { menu(); }});
-    }
     text(w / 2, y, title, 38, CENTER, w - u(440), true);
     pf::fill(0, u(101), w, std::max(1, u(2)), 0);
+}
+
+void App::drawBar() {
+    struct Item { Icon icon; std::string name; bool here; std::function<void()> action; };
+    const auto in = [this](std::initializer_list<Screen> screens) { return std::find(screens.begin(), screens.end(), screen_) != screens.end(); };
+    const auto list = [this](Screen s) { return [this, s] { if (screen_ != Screen::Search && screen_ != Screen::Marks) list_ = Screen::Reading; open(s); }; };
+    const bool returns = screen_ == Screen::Reading && state_.away;  // to the place of reading
+    std::vector<Item> items;
+    if (returns) items.push_back({Icon::Return, label(bible_, state_.origin, true), true, [this] { comeBack(); }});
+    else items.push_back({Icon::Book, T("reading"), in({Screen::Reading, Screen::Compare}), [this] { if (state_.opened) list_ = Screen::Reading, open(Screen::Reading); }});
+    items.push_back({Icon::List, T("books"), in({Screen::Books, Screen::Chapters, Screen::Verses}), [this] { open(Screen::Books); }});
+    items.push_back({Icon::Search, T("search"), in({Screen::Search}), list(Screen::Search)});
+    items.push_back({Icon::Bookmark, T("marks"), in({Screen::Marks}), list(Screen::Marks)});
+    items.push_back({Icon::Settings, T("settings"), in({Screen::Settings, Screen::Texts, Screen::About}), [this] { screen_ == Screen::Settings ? draw(false) : screen_ == Screen::Texts || screen_ == Screen::About ? back() : menu(); }});
+    const int y = bottom(), n = static_cast<int>(items.size());
+    pf::fill(0, y, pf::width(), std::max(1, u(2)), 0);
+    for (int i = 0; i < n; ++i) {
+        const int x = pf::width() * i / n, w = pf::width() * (i + 1) / n - x, middle = x + w / 2;
+        const int grey = i || state_.opened ? 0 : 150;  // nothing to read yet
+        if (items[i].here && !returns) pf::fill(x + u(24), y, w - u(48), u(8), 0);
+        drawIcon(items[i].icon, middle, y + u(46), u(50), grey, 255);
+        text(middle, y + u(95), items[i].name, 27, CENTER, w - u(16), items[i].here, grey);
+        buttons_.push_back({{x, y, w, pf::height() - y}, items[i].action});
+    }
 }
 
 void App::draw(bool full) {
@@ -195,6 +215,7 @@ void App::draw(bool full) {
         case Screen::About: drawAbout(); break;
         case Screen::Broken: drawBroken(); break;
     }
+    if (screen_ != Screen::Broken) drawBar();
     if (window_ != Window::None) drawWindow();
     if (full || ++quick_ >= FULL_EVERY) {
         quick_ = 0;
@@ -346,7 +367,7 @@ void App::back() {
 }
 
 void App::menu() {
-    if (window_ != Window::None || screen_ == Screen::Broken || screen_ == Screen::Settings || screen_ == Screen::Texts || screen_ == Screen::Compare || screen_ == Screen::About) return;
+    if (window_ != Window::None || screen_ == Screen::Broken || screen_ == Screen::Settings || screen_ == Screen::Texts || screen_ == Screen::About) return;
     settingsFrom_ = screen_;
     open(Screen::Settings);
 }

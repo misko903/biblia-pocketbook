@@ -48,3 +48,4 @@
 {"translation", "Překlad Bible"},
 {"compare", "Porovnat překlady"},
 {"save_failed", "Místo a záložky nelze uložit. Zkontrolujte, zda má čtečka volnou paměť."},
+{"reading", "Čtení"},

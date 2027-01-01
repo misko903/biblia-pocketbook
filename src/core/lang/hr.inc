@@ -48,3 +48,4 @@
 {"translation", "Prijevod Biblije"},
 {"compare", "Usporedi prijevode"},
 {"save_failed", "Mjesto i oznake ne mogu se spremiti. Provjerite ima li čitač slobodne memorije."},
+{"reading", "Čitanje"},

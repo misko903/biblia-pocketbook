@@ -86,7 +86,7 @@ void App::compare() {
 
 void App::drawCompare() {
     header(versions_[0].label, false);
-    const int left = u(56), w = pf::width() - 2 * left, top = u(130), end = pf::height() - u(100), size = 34;
+    const int left = u(56), w = pf::width() - 2 * left, top = u(130), end = bottom() - u(90), size = 34;
     versionPages_ = {0};
     int y = top;
     for (int i = 0; i < static_cast<int>(versions_.size()); ++i) {
@@ -109,7 +109,7 @@ void App::drawCompare() {
         }
         y += height;
     }
-    const int pages = static_cast<int>(versionPages_.size()), line = pf::height() - u(50);
+    const int pages = static_cast<int>(versionPages_.size()), line = bottom() - u(46);
     if (pages < 2) return;
     const int page = static_cast<int>(std::find(versionPages_.begin(), versionPages_.end(), version_) - versionPages_.begin());
     if (page > 0) arrow(u(80), line, -1, [this] { turn(-1); });
@@ -119,7 +119,7 @@ void App::drawCompare() {
 
 void App::drawTexts() {
     header(T("translation"), false);
-    const int left = u(60), w = pf::width() - 2 * left, row = u(140);
+    const int left = u(40), w = pf::width() - 2 * left, row = u(140);
     int y = u(130);
     for (const char* known : TEXTS) {
         std::string beginning;

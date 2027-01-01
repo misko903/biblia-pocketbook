@@ -11,7 +11,7 @@ namespace biblia {
 
 // Verses with their beginning, in pages; count is written between the arrows.
 void App::drawPlaces(const std::vector<Place>& places, int y, const std::string& count, const std::string& none) {
-    const int left = u(40), w = pf::width() - 2 * left, row = u(152), end = pf::height() - u(100);
+    const int left = u(40), w = pf::width() - 2 * left, row = u(152), end = bottom() - u(90);
     const int fit = std::max(1, (end - y) / row), n = static_cast<int>(places.size());
     listPages_ = std::max(1, (n + fit - 1) / fit);
     listPage_ = std::min(listPage_, listPages_ - 1);
@@ -30,7 +30,7 @@ void App::drawPlaces(const std::vector<Place>& places, int y, const std::string&
             save();
         }});
     }
-    const int middle = pf::width() / 2, line = pf::height() - u(50);
+    const int middle = pf::width() / 2, line = bottom() - u(46);
     if (listPage_ > 0) arrow(u(80), line, -1, [this] { turn(-1); });
     if (listPage_ + 1 < listPages_) arrow(pf::width() - u(80), line, 1, [this] { turn(1); });
     text(middle, line, count + (listPages_ > 1 ? "  ·  " + std::to_string(listPage_ + 1) + " / " + std::to_string(listPages_) : ""), 30, CENTER, pf::width() - u(320));
@@ -143,7 +143,7 @@ void App::drawMarks() {
 
 void App::drawSettings() {
     header(T("settings"), false);
-    const int left = u(60), w = pf::width() - 2 * left;
+    const int left = u(40), w = pf::width() - 2 * left;
     const auto change = [this](int& value, int to, int count) {
         if (to < 0 || to >= count) return;
         value = to;
@@ -151,25 +151,27 @@ void App::drawSettings() {
         draw(false);
         save();
     };
-    text(left, u(170), T("font_size"), 36, LEFT, w, true);
-    button({left, u(210), u(220), u(110)}, "A−", [this, change] { change(state_.fontSize, state_.fontSize - 1, State::FONTS); }, false, 38);
-    text(left + w / 2, u(265), std::to_string(state_.fontSize + 1) + " / " + std::to_string(State::FONTS), 36, CENTER, u(300));
-    button({left + w - u(220), u(210), u(220), u(110)}, "A+", [this, change] { change(state_.fontSize, state_.fontSize + 1, State::FONTS); }, false, 48);
-    text(left, u(400), T("spacing"), 36, LEFT, w, true);
+    text(left, u(150), T("font_size"), 34, LEFT, w, true);
+    button({left, u(190), u(220), u(104)}, "A−", [this, change] { change(state_.fontSize, state_.fontSize - 1, State::FONTS); }, false, 36);
+    text(left + w / 2, u(242), std::to_string(state_.fontSize + 1) + " / " + std::to_string(State::FONTS), 36, CENTER, u(300));
+    button({left + w - u(220), u(190), u(220), u(104)}, "A+", [this, change] { change(state_.fontSize, state_.fontSize + 1, State::FONTS); }, false, 48);
+    text(left, u(350), T("spacing"), 34, LEFT, w, true);
     const char* const names[] = {"spacing0", "spacing1", "spacing2"};
     for (int i = 0; i < State::SPACINGS; ++i)
-        button({left + i * (w + u(12)) / 3, u(440), (w + u(12)) / 3 - u(12), u(96)}, T(names[i]), [change, this, i] { change(state_.spacing, i, State::SPACINGS); }, i == state_.spacing, 32);
-    text(left, u(610), T("translation"), 36, LEFT, w, true);
-    button({left, u(650), w, u(96)}, bible_.info().title, [this] { open(Screen::Texts); }, false, 34, Icon::Book);
-    const int half = w / 2 - u(8);
-    button({left, pf::height() - u(150), half, u(100)}, T("update"), [this] { lookForUpdate(); }, false, 34, Icon::Update);
-    button({left + w - half, pf::height() - u(150), half, u(100)}, T("about"), [this] { open(Screen::About); }, false, 34, Icon::Info);
+        button({left + i * (w + u(12)) / 3, u(390), (w + u(12)) / 3 - u(12), u(96)}, T(names[i]), [change, this, i] { change(state_.spacing, i, State::SPACINGS); }, i == state_.spacing, 32);
     // a sample, as it will look
-    const int size = fontSize(), line = lineHeight(), end = pf::height() - u(190);
+    const Rect frame = {left, u(520), w, u(380)};
+    const int size = fontSize(), line = lineHeight(), inside = u(30);
+    box(frame, 16, 1, 255, 120);
     std::vector<std::string_view> sample = {bible_.verse({0, 0, 0}), bible_.verse({0, 0, 1})};
-    const auto pages = layoutChapter(sample, {w, end - u(800), line, size * 27 / 100, 0},
+    const auto pages = layoutChapter(sample, {w - 2 * inside, frame.h - u(30), line, size * 27 / 100, 0},
                                      [&](const std::string& s, bool number) { return pf::textWidth(s, number ? size * 6 / 10 : size, number); });
-    for (const Piece& k : pages[0].pieces) pf::text(left + k.x, u(800) + k.y - (k.number ? size * 2 / 10 : 0), k.text, k.number ? size * 6 / 10 : size, 0, k.number);
+    for (const Piece& k : pages[0].pieces) pf::text(left + inside + k.x, frame.y + u(15) + k.y - (k.number ? size * 2 / 10 : 0), k.text, k.number ? size * 6 / 10 : size, 0, k.number);
+    text(left, u(960), T("translation"), 34, LEFT, w, true);
+    button({left, u(1000), w, u(96)}, bible_.info().title, [this] { open(Screen::Texts); }, false, 34, Icon::Book);
+    const int half = w / 2 - u(8), y = bottom() - u(130);
+    button({left, y, half, u(100)}, T("update"), [this] { lookForUpdate(); }, false, 34, Icon::Update);
+    button({left + w - half, y, half, u(100)}, T("about"), [this] { open(Screen::About); }, false, 34, Icon::Info);
 }
 
 }  // namespace biblia

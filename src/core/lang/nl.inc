@@ -48,3 +48,4 @@
 {"translation", "Bijbelvertaling"},
 {"compare", "Vertalingen vergelijken"},
 {"save_failed", "De plaats en de bladwijzers kunnen niet worden opgeslagen. Controleer of de reader vrij geheugen heeft."},
+{"reading", "Lezen"},

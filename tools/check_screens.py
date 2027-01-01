@@ -11,9 +11,9 @@ LANGS = 'sk cs en de pl fr es it hu hr sl pt nl ro uk'.split()
 OUT = 'build/check'
 TEXTS = 'sk la en de fr es pl'.split()  # in the order of the list
 BOOKMARK, HIGHLIGHT, COMPARE = 'tap 536 575', 'tap 536 705', 'tap 536 835'
-JOHN, CHAPTER3, VERSE16 = 'tap 620 979', 'tap 452 180', 'tap 619 510'
-BOOKS, SEARCH, MARKS = 'tap 178 1400', 'tap 536 1400', 'tap 893 1400'
-MENU, FIELD, LARGER, SMALLER, UPDATE = 'tap 1030 50', 'tap 500 178', 'tap 902 265', 'tap 170 265', 'tap 300 1340'
+JOHN, CHAPTER3, VERSE16 = 'tap 619 921', 'tap 452 180', 'tap 619 510'
+READ, BOOKS, SEARCH, MARKS, MENU = (f'tap {x} 1400' for x in (107, 321, 536, 750, 965))
+FIELD, LARGER, SMALLER, UPDATE, ABOUT, TRANSLATION = 'tap 500 178', 'tap 922 242', 'tap 150 242', 'tap 300 1244', 'tap 780 1244', 'tap 500 1048'
 VIEW = '{"applications":{},"view":{"groups":[{"title":"@General","apps":["PB_Calc"]}]}}'
 
 
@@ -54,7 +54,7 @@ def picker(_):
     r = Reader('picker')
     r.run(JOHN, CHAPTER3, VERSE16, 'shot picked', 'home')
     r.place('Jn 3,16')
-    r.run(SEARCH, FIELD, 'type Ž 119,176', 'shot psalm', BOOKS, 'tap 450 473', 'shot psalms', 'tap 985 1372', 'shot verses', 'back', 'back', 'back', 'shot psalm2', 'home')
+    r.run(SEARCH, FIELD, 'type Ž 119,176', 'shot psalm', BOOKS, 'tap 452 448', 'shot psalms', 'tap 985 1256', 'shot verses', 'back', 'back', 'back', 'shot psalm2', 'home')
     r.same('psalm', 'psalm2')
     r.place('Ž 119,176')
     return r.result()
@@ -83,17 +83,17 @@ def looking_up(_):
     r.place('Gn 20,5')
     r.run(SEARCH, FIELD, 'type Jn 3,16', 'home')  # closed while looking
     r.place('Jn 3,16')
-    r.run('tap 402 1400', FIELD, 'type Ž 23,1', 'home')
-    r.run('tap 940 1400', 'shot d', 'home')  # the button back to it
+    r.run(SEARCH, FIELD, 'type Ž 23,1', 'home')
+    r.run(READ, 'shot d', 'home')  # the button back to it
     r.same('a', 'd')
     r.place('Gn 20,5')
     r.run(SEARCH, FIELD, 'type Jn 3,16', *['next'] * 3, 'back', 'back', 'home')  # reads on there: that is the new place
     r.expect('chapter', r.state()['place'][:4], 'Jn 4')
     r.run(SEARCH, FIELD, 'type mal', 'shot words', 'tap 500 380', 'home')
     r.place('Mal 1,1')
-    r.run('tap 402 1400', FIELD, 'type mal', 'tap 500 480', 'home')
+    r.run(SEARCH, FIELD, 'type mal', 'tap 500 480', 'home')
     r.expect('found, not the book', r.state()['place'][:3] == 'Mal', False)
-    r.run('tap 402 1400', FIELD, 'type xqzw 3', 'shot hint', FIELD, 'type xqzw', 'shot none', FIELD, 'type ' + 'm' * 250, 'shot long', 'back', 'home')
+    r.run(SEARCH, FIELD, 'type xqzw 3', 'shot hint', FIELD, 'type xqzw', 'shot none', FIELD, 'type ' + 'm' * 250, 'shot long', 'back', 'home')
     r.same('hint', 'none', False)
     return r.result()
 
@@ -127,7 +127,7 @@ def corners(_):
     """Every button is closed also when the display shows only its darkest points: from its middle there is no way out."""
     r = Reader('corners', '{"place":"Jn 3,16"}')
     r.run(BOOKS, 'shot books', 'back', 'hold 500 600', 'shot window', 'back', SEARCH, 'shot search', 'back', MENU, 'shot settings', 'home')
-    for shot, x, y in (('books', 70, 175), ('window', 536, 490), ('search', 800, 150), ('settings', 100, 300), ('settings', 90, 1330)):
+    for shot, x, y in (('books', 70, 175), ('window', 536, 490), ('search', 800, 150), ('settings', 100, 280), ('settings', 90, 1285)):
         im = Image.open(f'{r.dir}/{shot}.png').point(lambda g: 0 if g < 64 else 255)
         ImageDraw.floodfill(im, (x, y), 128)
         r.expect(f'{shot} {x} {y} is open', im.getpixel((3, 700)) == 128 or im.getpixel((536, 110)) == 128, False)
@@ -180,8 +180,8 @@ def updating(_):
 def translations(_):
     """Another translation opens at the same place, with the same marks; the way back is the same."""
     r = Reader('translations', '{"place":"Ž 23,1","font":3,"bookmarks":["Jn 1,1"],"highlights":["Ž 23,2","Ž 12,9"],"searches":["boh"]}')
-    choose = lambda text: (MENU, 'tap 500 700', f'tap 500 {190 + 140 * TEXTS.index(text)}')
-    r.run('shot sk', MENU, 'tap 500 700', 'shot list', 'back', 'back', *choose('en'), 'shot en', 'home')
+    choose = lambda text: (MENU, TRANSLATION, f'tap 500 {190 + 140 * TEXTS.index(text)}')
+    r.run('shot sk', MENU, TRANSLATION, 'shot list', 'back', 'back', *choose('en'), 'shot en', 'home')
     s = r.state()
     r.expect('English', (open(r.dir + '/system/biblia/text.cfg').read(), s['place'], s['font'], s['bookmarks'], s['highlights'], s['searches']), ('en\n', 'Ž 23,1', 3, ['Jn 1,1'], ['Ž 12,9', 'Ž 23,2'], ['boh']))
     r.run('shot en2', *choose('sk'), 'shot sk2', *choose('sk'), 'back', 'shot sk3', 'home')  # the one that is read stays
@@ -191,7 +191,7 @@ def translations(_):
     r.expect('marks', (r.state()['bookmarks'], r.state()['highlights']), (['Jn 1,1'], ['Ž 12,9', 'Ž 23,2']))
     for text in TEXTS[1:]:
         before = len(r.state()['bookmarks'])
-        r.run(*choose(text), 'shot ' + text, BOOKS, 'shot books-' + text, 'back', MENU, 'tap 780 1340', 'shot about-' + text, 'back', 'back', 'tap 450 1400', FIELD, 'type Jn 3,16',
+        r.run(*choose(text), 'shot ' + text, BOOKS, 'shot books-' + text, 'back', MENU, ABOUT, 'shot about-' + text, 'back', 'back', SEARCH, FIELD, 'type Jn 3,16',
               'shot john-' + text, 'hold 500 600', BOOKMARK, 'home')
         r.expect(text, (abs(len(r.state()['bookmarks']) - before), 'Jn 1,1' in r.state()['bookmarks']), (1, True))
     r.run(*choose('sk'), 'home')
@@ -221,6 +221,27 @@ def comparing(_):
         r.expect('chapter', r.state()['place'].split(',')[0], place.split(',')[0])
         bad += r.result()[1]
     return 'comparing', bad
+
+
+def bar(_):
+    """The bar at the bottom leads from every screen to every other."""
+    r = Reader('bar', '{"place":"Gn 20,5"}')
+    main = {'read': READ, 'books': BOOKS, 'search': SEARCH, 'marks': MARKS, 'settings': MENU}
+    r.run('shot read0')
+    for a, x in main.items():
+        r.run(*sum(([x, f'shot {a}-1', y, x, f'shot {a}-{b}'] for b, y in main.items()), []), 'home')
+        for b in main: r.same(f'{a}-1', f'{a}-{b}')
+    r.same('read0', 'read-1')
+    r.run(BOOKS, JOHN, BOOKS, 'shot from-chapters', MENU, ABOUT, MENU, 'shot from-about', TRANSLATION, READ, 'shot from-texts', 'home')
+    r.same('from-chapters', 'books-1')
+    r.same('from-about', 'settings-1')
+    r.same('from-texts', 'read0')
+    r.place('Gn 20,5')
+    n = Reader('bar-first')
+    n.run('shot a', READ, 'shot b', 'home')  # nothing to read yet
+    n.same('a', 'b')
+    r.bad += n.bad
+    return r.result()
 
 
 def not_written(_):
@@ -266,7 +287,7 @@ def marks(_):
 
 def letters(_):
     r = Reader('letters', '{"place":"Ž 119,90"}')
-    for script in ([LARGER] * 6, [SMALLER] * 9, ['tap 850 490'], ['tap 220 490']):
+    for script in ([LARGER] * 6, [SMALLER] * 9, ['tap 850 438'], ['tap 220 438']):
         r.run('shot x', MENU, *script, 'shot settings', 'back', 'shot reading', 'home')
         r.place('Ž 119,90')
     r.expect('size', r.state()['font'], 0)
@@ -303,7 +324,7 @@ def language(lang):
     open(view, 'w').write(VIEW)
     r.run('shot note', 'back', 'shot books', 'tap 90 210', 'tap 100 180', 'shot verses', 'tap 536 175', 'shot reading', 'hold 500 500', 'shot window', 'back',
           SEARCH, FIELD, 'type ' + {'sk': 'boh', 'cs': 'boh', 'de': 'gott', 'fr': 'dieu', 'es': 'dios', 'pl': 'bóg'}.get(lang, 'god'), 'shot found', FIELD, 'type xqzw', 'shot none', FIELD, 'type Jn 99', 'shot no-place', 'back', MARKS, 'shot bookmarks', 'tap 780 170',
-          'shot highlights', MENU, 'shot settings', UPDATE, 'shot offline', 'back', 'tap 780 1340', 'shot about', 'back', 'back', 'home')
+          'shot highlights', MENU, 'shot settings', UPDATE, 'shot offline', 'back', ABOUT, 'shot about', 'back', 'back', 'home')
     r.expect('menu', json.load(open(view, encoding='utf8'))['view']['groups'][0]['apps'], ['PB_Calc', 'U_biblia'])
     r.expect('backup', open(view + '.biblia.bak').read(), VIEW)
     r.run('shot second')  # nothing said the second time
@@ -330,7 +351,7 @@ def monkey(job):
 if __name__ == '__main__':
     sim.build()
     os.makedirs(OUT, exist_ok=True)
-    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, corners, updating, translations, comparing, not_written, long_verse, marks, letters, turning, damaged)] + [(language, l) for l in LANGS]
+    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, corners, updating, translations, comparing, bar, not_written, long_verse, marks, letters, turning, damaged)] + [(language, l) for l in LANGS]
     jobs += [(monkey, (s, i * 5 + k)) for i in range(2) for k, s in enumerate(SIZES)]
     jobs = [j for j in jobs if not sys.argv[1:] or j[0].__name__ in sys.argv[1:]]  # only some: check_screens.py marks
     with ThreadPoolExecutor(make.JOBS) as pool:

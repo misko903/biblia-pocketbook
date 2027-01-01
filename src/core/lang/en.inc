@@ -48,3 +48,4 @@
 {"translation", "Bible translation"},
 {"compare", "Compare translations"},
 {"save_failed", "The place and bookmarks cannot be saved. Check that the reader has free memory."},
+{"reading", "Reading"},

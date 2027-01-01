@@ -16,6 +16,7 @@ namespace {
 const char* path(Icon icon) {
     switch (icon) {
         case Icon::Book: return "M50 28 Q34 17 9 20 L9 78 Q34 75 50 85 Q66 75 91 78 L91 20 Q66 17 50 28 L50 85";
+        case Icon::List: return "M14 14 L42 14 L42 42 L14 42 Z M58 14 L86 14 L86 42 L58 42 Z M14 58 L42 58 L42 86 L14 86 Z M58 58 L86 58 L86 86 L58 86 Z";
         case Icon::Search: return "O43 43 30 M65 65 L90 90";
         case Icon::Bookmark: return "M25 11 L75 11 L75 89 L50 68 L25 89 Z";
         case Icon::Marker: return "M13 87 L18 66 L68 16 L84 32 L34 82 Z M57 27 L73 43";

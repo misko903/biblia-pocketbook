@@ -48,3 +48,4 @@
 {"translation", "Traduction de la Bible"},
 {"compare", "Comparer les traductions"},
 {"save_failed", "Impossible d’enregistrer la position et les signets. Vérifiez que la liseuse a de la mémoire libre."},
+{"reading", "Lecture"},

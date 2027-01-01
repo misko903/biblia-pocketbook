@@ -48,3 +48,4 @@
 {"translation", "Traducerea Bibliei"},
 {"compare", "Compară traducerile"},
 {"save_failed", "Locul şi semnele de carte nu pot fi salvate. Verificaţi dacă cititorul are memorie liberă."},
+{"reading", "Lectură"},

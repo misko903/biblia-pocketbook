@@ -48,3 +48,4 @@
 {"translation", "Przekład Biblii"},
 {"compare", "Porównaj przekłady"},
 {"save_failed", "Nie można zapisać miejsca i zakładek. Sprawdź, czy czytnik ma wolną pamięć."},
+{"reading", "Czytanie"},

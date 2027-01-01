@@ -48,3 +48,4 @@
 {"translation", "Preklad Biblie"},
 {"compare", "Porovnať preklady"},
 {"save_failed", "Miesto a záložky sa nedajú uložiť. Skontrolujte, či má čítačka voľnú pamäť."},
+{"reading", "Čítanie"},

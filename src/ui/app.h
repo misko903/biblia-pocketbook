@@ -47,6 +47,7 @@ private:
     };
 
     // app.cpp: drawing and moving between the screens
+    int bottom() const { return pf::height() - u(124); }  // where the bar begins
     int u(int v) const { return v * unit_ / 1000; }  // of a display 1072 pixels wide
     void fill(const Rect& r, int grey) { pf::fill(r.x, r.y, r.w, r.h, grey); }
     void box(const Rect& r, int radius, int thick, int inside = 255, int line = 0) { drawBox(r.x, r.y, r.w, r.h, u(radius), thick ? std::max(1, u(thick)) : 0, line, inside, 255); }
@@ -55,6 +56,7 @@ private:
     void arrow(int x, int y, int direction, std::function<void()> action);
     void button(const Rect& r, const std::string& label, std::function<void()> action, bool chosen = false, int size = 34, Icon icon = Icon::None);
     void header(const std::string& title, bool closes);
+    void drawBar();  // at the bottom of every screen: the way to the main ones
     void draw(bool full);
     std::vector<std::string> wrapped(const std::string& s, int size, int w, bool bold) const;  // into lines
     std::string shortened(std::string s, int size, int width) const;
@@ -79,7 +81,6 @@ private:
     int fontSize() const;
     int lineHeight() const;
     int top() const { return u(118); }
-    int bottom() const { return pf::height() - u(124); }
 
     // picker.cpp
     void drawBooks();

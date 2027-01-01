@@ -105,7 +105,7 @@ void App::drawReading() {
     const Place& p = state_.place;
     const std::string chapter = std::to_string(p.chapter + 1);
     header(bible_.books()[p.book].name + " " + chapter, list_ == Screen::Reading);
-    buttons_.push_back({{u(140), 0, w - u(360), u(101)}, [this] {
+    buttons_.push_back({{u(140), 0, w - u(280), u(101)}, [this] {
         chosen_ = state_.place;
         open(bible_.books()[chosen_.book].chapters.size() > 1 ? Screen::Chapters : Screen::Verses);
     }});
@@ -127,19 +127,7 @@ void App::drawReading() {
         else pf::text(left + k.x, top() + k.y, k.text, size, 0);
         if (k.verse == marked_) pf::fill(u(26), top() + k.y - line / 2, u(8), line, 0);
     }
-    const int y = bottom(), items = state_.away ? 4 : 3, part = w / items;
-    pf::fill(0, y, w, std::max(1, u(2)), 0);
-    const auto item = [&](int i, Icon icon, const std::string& name, std::function<void()> action) {
-        const int middle = part * i + part / 2;
-        drawIcon(icon, middle, y + u(42), u(50), 0, 255);
-        text(middle, y + u(92), name, 28, CENTER, part - u(24), icon == Icon::Return);
-        buttons_.push_back({{part * i, y, part, pf::height() - y}, std::move(action)});
-    };
-    item(0, Icon::Book, T("books"), [this] { open(Screen::Books); });
-    item(1, Icon::Search, T("search"), [this] { list_ = Screen::Reading; open(Screen::Search); });
-    item(2, Icon::Bookmark, T("marks"), [this] { list_ = Screen::Reading; open(Screen::Marks); });
-    if (state_.away) item(3, Icon::Return, label(bible_, state_.origin, true), [this] { comeBack(); });
-    text(w - u(125), u(52), std::to_string(page_ + 1) + "/" + std::to_string(pages_.size()), 28, RIGHT, u(90));
+    text(w - left, u(52), std::to_string(page_ + 1) + "/" + std::to_string(pages_.size()), 28, RIGHT, u(150));
 }
 
 }  // namespace biblia

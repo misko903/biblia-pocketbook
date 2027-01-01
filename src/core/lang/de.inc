@@ -48,3 +48,4 @@
 {"translation", "Bibelübersetzung"},
 {"compare", "Übersetzungen vergleichen"},
 {"save_failed", "Die Stelle und die Lesezeichen können nicht gespeichert werden. Prüfen Sie, ob der Reader freien Speicher hat."},
+{"reading", "Lesen"},

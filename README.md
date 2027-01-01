@@ -4,13 +4,14 @@
 
 Celá Biblia v slovenčine a v ďalších šiestich jazykoch pre čítačky PocketBook. Na čítanie netreba internet. Neoficiálna aplikácia, s firmou PocketBook nesúvisí.
 
-![Knihy, čítanie so zvýrazneným veršom, hľadanie a výber prekladu](docs/screens.png)
+![Knihy, čítanie so zvýrazneným veršom, hľadanie a porovnanie prekladov](docs/screens.png)
 
 - 73 kníh Starého a Nového zákona vrátane deuterokánonických, slovenský katolícky preklad
 - Ďalšie katolícke preklady, vyberajú sa v nastaveniach: pozri [Preklady](#preklady)
 - Výber miesta tromi ťuknutiami: kniha, kapitola, verš; aplikácia sa otvorí tam, kde ste skončili
 - Hľadanie slov bez ohľadu na diakritiku; slová v úvodzovkách musia stáť vedľa seba; odkaz ako `Jn 3,16` otvorí verš
 - Záložky a zvýraznené verše: pri čítaní podržte prst na verši
+- Porovnanie verša vo všetkých prekladoch: to isté okno; ťuknutím na preklad v ňom čítate ďalej
 - Osem veľkostí písma, tri riadkovania, tmavý režim spolu s čítačkou (firmvér 6.8 a novší)
 - Listovanie ťuknutím, potiahnutím alebo tlačidlami
 - Rozhranie: angličtina, čeština, francúzština, holandčina, chorvátčina, maďarčina, nemčina, poľština, portugalčina, rumunčina,
@@ -35,7 +36,7 @@ RK3566 (InkPad One, Verta, PocketBook Q).
 Okrem francúzskeho sú to staré preklady so starším jazykom a pravopisom: novšie sú chránené a nesmú sa voľne šíriť. Voľný katolícky
 preklad do češtiny, maďarčiny ani taliančiny sme nenašli.
 
-Každý preklad má vlastné záložky a zvýraznené verše. Po prepnutí ostanete na tom istom mieste, aj keď sa žalmy číslujú inak
+Záložky a zvýraznené verše platia vo všetkých prekladoch. Po prepnutí ostanete na tom istom mieste, aj keď sa žalmy číslujú inak
 (slovenský Ž 23 je v preklade z Vulgáty Ž 22). Hľadá sa vo vybranom preklade; slovenské skratky kníh platia v každom.
 
 ## Inštalácia

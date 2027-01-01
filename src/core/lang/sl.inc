@@ -48,3 +48,4 @@
 {"translation", "Prevod Svetega pisma"},
 {"compare", "Primerjaj prevode"},
 {"save_failed", "Mesta in zaznamkov ni mogoče shraniti. Preverite, ali ima bralnik prost pomnilnik."},
+{"reading", "Branje"},

@@ -48,3 +48,4 @@
 {"translation", "Bibliafordítás"},
 {"compare", "Fordítások összehasonlítása"},
 {"save_failed", "A hely és a könyvjelzők nem menthetők. Ellenőrizze, hogy van-e szabad memória az olvasón."},
+{"reading", "Olvasás"},

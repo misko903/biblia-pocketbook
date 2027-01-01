@@ -48,3 +48,4 @@
 {"translation", "Traduzione della Bibbia"},
 {"compare", "Confronta le traduzioni"},
 {"save_failed", "Impossibile salvare la posizione e i segnalibri. Verificare che il lettore abbia memoria libera."},
+{"reading", "Lettura"},

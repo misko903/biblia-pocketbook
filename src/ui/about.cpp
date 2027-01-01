@@ -13,7 +13,7 @@ namespace biblia {
 
 void App::drawAbout() {
     header(T("about"), false);
-    const int x = u(60), w = pf::width() - 2 * x;
+    const int x = u(40), w = pf::width() - 2 * x;
     int y = u(170);
     drawIcon(Icon::Book, x + u(40), y, u(80), 0, 255);
     text(x + u(104), y, std::string(T("title")) + " " + pf::version(), 44, LEFT, w - u(104), true);
