@@ -62,5 +62,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Biblia ${TAG#v}" --notes ""
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Bible ${TAG#v}" --notes ""
           gh release upload "$TAG" bible-pocketbook.zip
