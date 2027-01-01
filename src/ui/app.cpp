@@ -31,7 +31,7 @@ void App::start() {
     const int day = pf::now().day;
     if (day && state_.day != day && (!state_.verseHidden || state_.plan >= 0)) screen_ = Screen::Home;  // the first time today
     state_.day = day;
-    if (prepareMenu()) window_ = Window::Note, note_ = T("menu_added");
+    if (prepareMenu()) window_ = Window::Message, note_ = T("menu_added");
     else if (!state_.panelShown) window_ = Window::Panel, state_.panelShown = true;
 }
 
@@ -121,12 +121,25 @@ std::vector<std::string> App::wrapped(const std::string& s, int size, int w, boo
     std::string line;
     for (size_t from = 0; from < s.size();) {
         const size_t to = std::min(s.find(' ', from), s.size());
-        const std::string word = s.substr(from, to - from), longer = line.empty() ? word : line + " " + word;
+        std::string word = s.substr(from, to - from);
+        const std::string longer = line.empty() ? word : line + " " + word;
         if (!line.empty() && pf::textWidth(longer, u(size), bold) > w) {
             lines.push_back(line);
             line = word;
         } else {
             line = longer;
+        }
+        while (line.size() == word.size() && pf::textWidth(line, u(size), bold) > w) {  // a word wider than a line, as many letters as fit
+            const auto letterEnd = [&](size_t i) {
+                do ++i; while (i < line.size() && (static_cast<unsigned char>(line[i]) & 0xC0) == 0x80);
+                return i;
+            };
+            size_t cut = letterEnd(0);
+            for (size_t next = letterEnd(cut); next < line.size() && pf::textWidth(line.substr(0, next), u(size), bold) <= w; next = letterEnd(next)) cut = next;
+            if (cut >= line.size()) break;
+            lines.push_back(line.substr(0, cut));
+            line.erase(0, cut);
+            word = line;
         }
         from = to + 1;
     }
@@ -214,12 +227,13 @@ void App::drawBar() {
     const auto list = [this](Screen s) { return [this, s] { if (screen_ != Screen::Search && screen_ != Screen::Marks) list_ = Screen::Reading; open(s); }; };
     const bool returns = screen_ == Screen::Reading && state_.away;  // to the place of reading
     const bool texts = screen_ == Screen::Texts, home = in({Screen::Home, Screen::Plan}) || (screen_ == Screen::Compare && comparedFrom_ == Screen::Home);
+    const bool marks = screen_ == Screen::Marks || (screen_ == Screen::Note && noteFrom_ == Screen::Marks);
     const bool settings = in({Screen::Settings, Screen::About}) || (texts && textsFrom_ == Screen::Settings);
     std::vector<Item> items;
     items.push_back({Icon::Home, T("home"), home, [this] { list_ = Screen::Reading; open(Screen::Home); }});
     if (returns) items.push_back({Icon::Return, label(bible_, state_.origin, true), true, [this] { comeBack(); }});
-    else items.push_back({Icon::Book, T("title"), !home && !settings && !in({Screen::Marks, Screen::Search}), [this] { list_ = Screen::Reading; open(state_.opened ? Screen::Reading : Screen::Books); }});
-    items.push_back({Icon::Bookmark, T("marks"), in({Screen::Marks}), list(Screen::Marks)});
+    else items.push_back({Icon::Book, T("title"), !home && !settings && !marks && !in({Screen::Search}), [this] { list_ = Screen::Reading; open(state_.opened ? Screen::Reading : Screen::Books); }});
+    items.push_back({Icon::Bookmark, T("marks"), marks, list(Screen::Marks)});
     items.push_back({Icon::Search, T("search"), in({Screen::Search}), list(Screen::Search)});
     items.push_back({Icon::Settings, T("settings"), settings, [this, settings, texts] {
         if (!settings) settingsFrom_ = texts ? Screen::Reading : screen_;
@@ -256,6 +270,7 @@ void App::draw(bool full) {
         case Screen::Compare: drawCompare(); break;
         case Screen::About: drawAbout(); break;
         case Screen::Plan: drawPlan(); break;
+        case Screen::Note: drawNote(); break;
         case Screen::Broken: drawBroken(); break;
     }
     if (screen_ != Screen::Broken) drawBar();
@@ -275,10 +290,10 @@ void App::drawWindow() {
     buttons_.clear();  // nothing under the window can be tapped
     if (window_ == Window::Panel) return drawPanelHint();
     const auto close = [this] { window_ = Window::None; draw(false); };
-    const Rect r = {x, pf::height() / 2 - u(window_ == Window::Note ? 270 : 335), w, u(window_ == Window::Note ? 400 : 670)};
+    const Rect r = {x, pf::height() / 2 - u(window_ == Window::Message ? 270 : 400), w, u(window_ == Window::Message ? 400 : 800)};
     box({r.x - u(10), r.y - u(10), r.w + u(20), r.h + u(20)}, 38, 0);  // white around it, apart from the text
     box(r, 28, 5);
-    if (window_ == Window::Note) {
+    if (window_ == Window::Message) {
         paragraph(x + u(50), r.y + u(80), w - u(100), note_, 36);
         const Rect b = {x + u(50), r.y + r.h - u(130), w - u(100), u(90)};
         if (busy_) return;  // nothing to choose yet
@@ -301,8 +316,11 @@ void App::drawWindow() {
     };
     line(0, Icon::Bookmark, marksOf(p, false).empty() ? "bookmark_add" : "bookmark_remove", [this, p, close] { toggle(p, false); close(); save(); });
     line(1, Icon::Marker, marksOf(p, true).empty() ? "highlight_add" : "highlight_remove", [this, p, close] { toggle(p, true); close(); save(); });
-    line(2, Icon::Book, "compare", [this, p] { compare(p); });
-    line(3, Icon::Close, "close", close);
+    const Place* const note = noteOf(p);
+    if (note) line(2, Icon::Note, "note_show", [this, at = *note] { openNote(at); });
+    else line(2, Icon::Note, "note_add", [this, p] { writeNote(p); });
+    line(3, Icon::Book, "compare", [this, p] { compare(p); });
+    line(4, Icon::Close, "close", close);
 }
 
 // A mark of a verse that this translation does not have belongs to the nearest one.
@@ -382,6 +400,12 @@ void App::turn(int direction) {
     if (window_ == Window::Panel) return back();
     if (busy_ || window_ != Window::None) return;
     if (screen_ == Screen::Reading) return turnPage(direction);
+    if (screen_ == Screen::Note) {
+        const int to = notePage_ + direction;
+        if (to < 0 || to >= notePages_) return;
+        notePage_ = to;
+        return draw(false);
+    }
     if (screen_ == Screen::Compare) {
         const auto at = std::find(versionPages_.begin(), versionPages_.end(), version_) - versionPages_.begin() + direction;
         if (at < 0 || at >= static_cast<int>(versionPages_.size())) return;
@@ -415,6 +439,7 @@ void App::back() {
         case Screen::Plan: return open(Screen::Home);
         case Screen::Texts: return open(textsFrom_);
         case Screen::Compare: return open(comparedFrom_);
+        case Screen::Note: return open(noteFrom_);
         case Screen::Reading:
             if (list_ == Screen::Reading) return home();
             screen_ = list_;  // to the same page of the list

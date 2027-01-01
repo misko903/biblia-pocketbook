@@ -10,7 +10,7 @@
 namespace biblia {
 
 // Verses with their beginning, in pages; count is written between the arrows.
-void App::drawPlaces(const std::vector<Place>& places, int y, const std::string& count, const std::string& none) {
+void App::drawPlaces(const std::vector<Place>& places, int y, const std::string& count, const std::string& none, bool notes) {
     const int left = u(40), w = pf::width() - 2 * left, row = u(152), end = bottom() - u(90);
     const int fit = std::max(1, (end - y) / row), n = static_cast<int>(places.size());
     listPages_ = std::max(1, (n + fit - 1) / fit);
@@ -22,9 +22,10 @@ void App::drawPlaces(const std::vector<Place>& places, int y, const std::string&
     for (int i = listPage_ * fit; i < std::min(n, (listPage_ + 1) * fit); ++i, y += row) {
         const Place p = nearest(places[i]);
         text(left, y + u(30), label(bible_, p, true), 32, LEFT, w, true);
-        paragraph(left, y + u(72), w, std::string(bible_.verse(p)), 30, 2);
+        paragraph(left, y + u(72), w, notes ? state_.notes[places[i]] : std::string(bible_.verse(p)), 30, 2);
         pf::fill(left, y + row - 1, w, 1, 120);
-        buttons_.push_back({{0, y, pf::width(), row}, [this, p] {
+        buttons_.push_back({{0, y, pf::width(), row}, [this, p, notes, at = places[i]] {
+            if (notes) return openNote(at);
             lookAt(p);
             draw(false);
             save();
@@ -53,7 +54,7 @@ void App::drawSearch() {
     box(field, 28, 3);
     drawIcon(Icon::Search, field.x + u(50), field.y + field.h / 2, u(46), 0, 255);
     text(field.x + u(92), field.y + field.h / 2, shortened(query_.empty() ? T("search_hint") : query_, 36, w - u(116)), 36, LEFT, w - u(116), false, query_.empty() ? 90 : 0);
-    buttons_.push_back({field, [this] { pf::keyboard(T("search_hint"), query_); }});
+    buttons_.push_back({field, [this] { writing_ = false; pf::keyboard(T("search_hint"), query_); }});
     const char* const names[] = {"scope_all", "old_testament", "new_testament", "scope_book"};
     const int part = (w + u(10)) / 4;
     for (int i = 0; i < 4; ++i)
@@ -85,12 +86,15 @@ void App::drawSearch() {
             drawIcon(Icon::Clock, left + u(24), r.y + r.h / 2, u(42), 90, 255);
             text(left + u(68), r.y + r.h / 2, shortened(q, 34, w - u(68)), 34, LEFT, w - u(68));
             pf::fill(left, r.y + r.h - 1, w, 1, 120);
-            buttons_.push_back({r, [this, q] { typed(q, true); }});
+            buttons_.push_back({r, [this, q] { runSearch(q); }});
         }
     }
 }
 
 void App::typed(const std::string& text, bool confirmed) {
+    const bool note = writing_;
+    writing_ = false;
+    if (note && confirmed) return noteTyped(text);
     const size_t a = text.find_first_not_of(' '), b = text.find_last_not_of(' ');
     if (!confirmed) return draw(true);
     runSearch(a == std::string::npos ? "" : text.substr(a, b - a + 1));
@@ -130,15 +134,23 @@ void App::runSearch(const std::string& query) {
 
 void App::drawMarks() {
     header(T("marks"), false);
-    const int left = u(40), w = (pf::width() - 2 * left + u(10)) / 2;
-    for (int i = 0; i < 2; ++i)
-        button({left + i * w, u(130), w - u(10), u(84)}, T(i ? "highlights" : "bookmarks"), [this, i] {
-            highlights_ = i;
+    const int left = u(40), w = (pf::width() - 2 * left + u(10)) / 3;
+    const char* const names[] = {"bookmarks", "highlights", "notes"};
+    const char* const none[] = {"no_bookmarks", "no_highlights", "no_notes"};
+    const Icon icons[] = {Icon::Bookmark, Icon::Marker, Icon::Note};
+    for (int i = 0; i < 3; ++i)
+        button({left + i * w, u(130), w - u(10), u(84)}, T(names[i]), [this, i] {
+            marks_ = i;
             listPage_ = 0;
             draw(false);
-        }, highlights_ == (i == 1), 34, i ? Icon::Marker : Icon::Bookmark);
-    const std::vector<Place> places = highlights_ ? std::vector<Place>(state_.highlights.begin(), state_.highlights.end()) : state_.bookmarks;
-    drawPlaces(places, u(232), std::to_string(places.size()), T(highlights_ ? "no_highlights" : "no_bookmarks"));
+        }, marks_ == i, 30, icons[i]);
+    std::vector<Place> places = state_.bookmarks;
+    if (marks_ == 1) places.assign(state_.highlights.begin(), state_.highlights.end());
+    if (marks_ == 2) {
+        places.clear();
+        for (const auto& n : state_.notes) places.push_back(n.first);
+    }
+    drawPlaces(places, u(232), std::to_string(places.size()), T(none[marks_]), marks_ == 2);
 }
 
 void App::drawSettings() {

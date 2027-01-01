@@ -1,7 +1,7 @@
 """Goes through the screens on several displays and in all languages, also by random taps, and compares what is stored.
 Fails when a text is out of the display or over another one, when something drawn was not shown or the program fell."""
 import hashlib, json, os, random, re, shutil, subprocess, sys, zipfile
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make, sim
 from PIL import Image, ImageDraw
@@ -10,7 +10,9 @@ SIZES = [(1072, 1448), (758, 1024), (1264, 1680), (600, 800), (1404, 1872)]
 LANGS = 'sk cs en de pl fr es it hu hr sl pt nl ro uk'.split()
 OUT = 'build/check'
 TEXTS = 'sk la en de fr es pl'.split()  # in the order of the list
-BOOKMARK, HIGHLIGHT, COMPARE = 'tap 536 575', 'tap 536 705', 'tap 536 835'
+BOOKMARK, HIGHLIGHT, NOTE, COMPARE = (f'tap 536 {y}' for y in (505, 635, 765, 895))
+HIGHLIGHTS, NOTES = 'tap 536 170', 'tap 870 170'
+EDIT, DELETE, CONFIRM = 'tap 200 1244', 'tap 780 1244', 'tap 740 810'
 JOHN, CHAPTER3, VERSE16 = 'tap 619 921', 'tap 452 180', 'tap 619 510'
 HOME, READ, MARKS, SEARCH, MENU = (f'tap {x} 1400' for x in (107, 321, 536, 750, 965))
 BOOKS = 'tap 200 50'  # the place in the header of the reading
@@ -414,18 +416,75 @@ def long_verse(_):
 
 def marks(_):
     r = Reader('marks', '{"place":"Jn 3,1"}')
-    r.run('next', 'shot page', 'hold 500 600', 'shot window', 'next', 'previous', 'shot window2', 'tap 536 1100', 'shot page2',
+    r.run('next', 'shot page', 'hold 500 600', 'shot window', 'next', 'previous', 'shot window2', 'tap 536 1200', 'shot page2',
           'hold 500 600', BOOKMARK, 'hold 500 600', HIGHLIGHT, 'shot marked', 'home')
     r.same('page', 'page2')  # the finger that goes up after holding does not turn the page
     r.same('window', 'window2')
     r.same('page', 'marked', False)
     s = r.state()
     r.expect('one of each', (len(s.get('bookmarks', [])), s.get('bookmarks')), (1, s.get('highlights')))
-    r.run('shot again', MARKS, 'shot bookmarks', 'tap 780 170', 'shot highlights', 'tap 500 300', 'shot opened', 'back', 'shot highlights2', 'home')
+    r.run('shot again', MARKS, 'shot bookmarks', HIGHLIGHTS, 'shot highlights', 'tap 500 300', 'shot opened', 'back', 'shot highlights2', 'home')
     r.same('marked', 'again')  # after a new start
     r.same('highlights', 'highlights2')
     r.place(s['bookmarks'][0])
     return r.result()
+
+
+def notes(_):
+    """Written, shown at the edge of the page, changed and deleted; only after a question."""
+    r = Reader('notes', '{"place":"Jn 3,1"}')
+    def stored(wanted): r.expect('notes', [n['text'] for n in r.state().get('notes', [])], wanted)
+    r.run('next', 'shot page', 'hold 500 600', NOTE, 'cancel', 'shot cancelled', 'hold 500 600', NOTE, 'type  ', 'shot empty', 'hold 500 600', NOTE, 'type prvá ž', 'shot noted', 'kill')
+    stored(['prvá ž'])  # at once, not only at the end
+    r.same('page', 'cancelled')
+    r.same('page', 'empty')
+    r.same('page', 'noted', False)
+    verse = r.state()['notes'][0]['verse']
+    r.run('shot again', 'hold 500 600', NOTE, 'shot open', 'back', 'shot again2', 'hold 500 600', NOTE, EDIT, 'cancel', 'shot open2', EDIT, 'type druhá', 'shot changed', 'home')
+    stored(['druhá'])
+    r.same('noted', 'again')
+    r.same('again', 'again2')
+    r.same('open', 'open2')
+    r.same('open', 'changed', False)
+    # from the list to the note, to the verse and back; the search keeps its own keyboard
+    r.run('shot reading', MARKS, NOTES, 'shot list', 'tap 500 300', 'shot from-list', 'tap 870 1244', 'shot verse', 'back', 'shot list2', 'back', 'shot reading2',
+          MARKS, 'tap 500 300', EDIT, 'cancel', SEARCH, FIELD, 'type boh', 'shot found', 'home')
+    r.same('list', 'list2')
+    r.same('reading', 'reading2')
+    stored(['druhá'])
+    r.run('hold 500 600', NOTE, DELETE, 'shot ask', 'back', 'shot kept', EDIT, 'type  ', 'shot ask2', 'back', 'home')
+    stored(['druhá'])
+    r.same('ask', 'ask2')
+    r.run('hold 500 600', NOTE, DELETE, CONFIRM, 'shot deleted', 'home')
+    stored([])
+    r.same('page', 'deleted')
+    # at the edge: the exact one even where two verses begin on one line; a note of a psalm counted in another way
+    r = [r, Reader('notes-edge', json.dumps({'place': 'Ž 117,1', 'font': 0, 'notes': [{'verse': f'Ž 117,{v}', 'text': f'x{v}'} for v in (1, 2)]}))]
+    r[1].run('shot page', 'tap 1040 285', 'shot first', 'back', 'tap 1040 370', 'shot second', 'home')
+    r[1].same('first', 'second', False)
+    r[1].same('page', 'first', False)
+    r[1].same('page', 'second', False)
+    r += [Reader('notes-vulgate', json.dumps({'place': 'Ž 23,1', 'notes': [{'verse': 'Ž 23,1', 'text': 'pastier'}]}))]
+    open(r[2].dir + '/system/biblia/text.cfg', 'w', newline='\n').write('la\n')
+    r[2].run('shot page', MARKS, NOTES, 'shot list', 'tap 500 300', 'shot note', EDIT, 'type pastor', 'home')
+    r[2].expect('notes', r[2].state()['notes'], [{'verse': 'Ž 23,1', 'text': 'pastor'}])
+    return 'notes', sum((x.result()[1] for x in r), [])
+
+
+def note_screens(lang):
+    """Long ones, many of them and words without spaces."""
+    bad = []
+    texts = ['Najneobhospodarovávateľnejšieho' * 10, 'slovo ' * 400, 'krátka', 'a' * 70 + ' ' + 'ď' * 70]
+    for i, size in enumerate(SIZES):
+        r = Reader(f'note-{lang}-{i}', json.dumps({'place': 'Ž 119,1', 'font': 2 * i % 8, 'notes': [{'verse': f'Ž 119,{v}', 'text': texts[v % 4]} for v in range(1, 177)]}), size=size, SIM_LANG=lang)
+        unit = min(size[0] * 1000 // 1072, size[1] * 1000 // 1448)
+        at = lambda x, y, up=0: f'tap {size[0] * x // 1072} {size[1] - up * unit // 1000 if up else y * unit // 1000}'
+        r.run('shot page', f'hold {size[0] // 2} {size[1] // 2}', 'shot window', 'back', 'next', 'shot page2', at(536, 0, 48), at(900, 170), 'shot list', 'next', 'shot list2', 'previous', at(500, 760), 'shot long', 'back',
+              at(500, 300), 'shot pages', 'next', 'shot pages2', 'next', 'next', 'previous', at(536, 0, 204), 'shot ask', 'home')
+        r.same('list', 'list2', False)
+        r.same('pages', 'pages2', False)
+        bad += r.result()[1]
+    return 'note-' + lang, bad
 
 
 def letters(_):
@@ -466,8 +525,8 @@ def language(lang):
     view = r.dir + '/system/config/desktop/view.json'
     open(view, 'w').write(VIEW)
     r.run('shot note', 'back', 'shot books', 'tap 90 210', 'tap 100 180', 'shot verses', 'tap 536 175', 'shot reading', 'hold 500 500', 'shot window', 'back',
-          SEARCH, FIELD, 'type ' + {'sk': 'boh', 'cs': 'boh', 'de': 'gott', 'fr': 'dieu', 'es': 'dios', 'pl': 'bóg'}.get(lang, 'god'), 'shot found', FIELD, 'type xqzw', 'shot none', FIELD, 'type Jn 99', 'shot no-place', 'back', MARKS, 'shot bookmarks', 'tap 780 170',
-          'shot highlights', MENU, 'shot settings', UPDATE, 'shot offline', 'back', ABOUT, 'shot about', 'back', 'back', 'home')
+          SEARCH, FIELD, 'type ' + {'sk': 'boh', 'cs': 'boh', 'de': 'gott', 'fr': 'dieu', 'es': 'dios', 'pl': 'bóg'}.get(lang, 'god'), 'shot found', FIELD, 'type xqzw', 'shot none', FIELD, 'type Jn 99', 'shot no-place', 'back', MARKS, 'shot bookmarks', HIGHLIGHTS,
+          'shot highlights', NOTES, 'shot no-notes', MENU, 'shot settings', UPDATE, 'shot offline', 'back', ABOUT, 'shot about', 'back', 'back', 'home')
     r.expect('menu', json.load(open(view, encoding='utf8'))['view']['groups'][0]['apps'], ['PB_Calc', 'U_biblia'])
     r.expect('backup', open(view + '.biblia.bak').read(), VIEW)
     r.run('shot second')  # nothing said the second time
@@ -491,14 +550,17 @@ def monkey(job):
     return r.result()
 
 
+def run_job(job): return job[0](job[1])
+
+
 if __name__ == '__main__':
     sim.build()
     os.makedirs(OUT, exist_ok=True)
-    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, corners, updating, translations, comparing, bar, system_panel, first_of_day, verse_hidden, plan, not_written, long_verse, marks, letters, turning, damaged)] + [(f, l) for f in (language, home_screen, plan_screens, panel_hint) for l in LANGS]
+    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, corners, updating, translations, comparing, bar, system_panel, first_of_day, verse_hidden, plan, not_written, long_verse, marks, notes, letters, turning, damaged)] + [(f, l) for f in (language, home_screen, plan_screens, panel_hint, note_screens) for l in LANGS]
     jobs += [(monkey, (s, i * 5 + k)) for i in range(2) for k, s in enumerate(SIZES)]
     jobs = [j for j in jobs if not sys.argv[1:] or j[0].__name__ in sys.argv[1:]]  # only some: check_screens.py marks
-    with ThreadPoolExecutor(make.JOBS) as pool:
-        results = list(pool.map(lambda j: j[0](j[1]), jobs))
+    with ProcessPoolExecutor(make.JOBS) as pool:
+        results = list(pool.map(run_job, jobs))
     for name, bad in results: print('FAIL' if bad else 'ok  ', name, *bad[:4], sep='\n     ' if bad else ' ')
     failed = sum(bool(b) for _, b in results)
     print('ALL SCREENS PASSED' if not failed else f'FAILED: {failed}')

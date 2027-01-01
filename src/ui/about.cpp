@@ -39,7 +39,7 @@ void App::say(const std::string& words, const char* action, std::function<void()
     note_ = words;
     noteAction_ = action;
     noteRun_ = std::move(run);
-    window_ = Window::Note;
+    window_ = Window::Message;
     draw(false);
 }
 

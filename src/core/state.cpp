@@ -19,6 +19,15 @@ void State::toggleHighlight(const Place& p) {
     if (!highlights.erase(p)) highlights.insert(p);
 }
 
+void State::setNote(const Place& p, const std::string& text) {
+    std::string t = text;
+    for (char& c : t)
+        if (static_cast<unsigned char>(c) < ' ') c = ' ';
+    const size_t a = t.find_first_not_of(' ');
+    if (a == std::string::npos) notes.erase(p);
+    else notes[p] = t.substr(a, t.find_last_not_of(' ') - a + 1);
+}
+
 void State::remember(const std::string& query) {
     if (query.empty()) return;
     searches.erase(std::remove(searches.begin(), searches.end(), query), searches.end());
@@ -50,6 +59,15 @@ std::string saveState(const State& s, const Bible& b) {
     };
     for (const Place& p : s.bookmarks) add("bookmarks", storedPlace(b, p));
     for (const Place& p : s.highlights) add("highlights", storedPlace(b, p));
+    if (!s.notes.empty()) {
+        cJSON* all = cJSON_AddArrayToObject(root.get(), "notes");
+        for (const auto& n : s.notes) {
+            cJSON* one = cJSON_CreateObject();
+            cJSON_AddStringToObject(one, "verse", storedPlace(b, n.first).c_str());
+            cJSON_AddStringToObject(one, "text", n.second.c_str());
+            cJSON_AddItemToArray(all, one);
+        }
+    }
     for (const std::string& q : s.searches) add("searches", q);
     char* text = cJSON_Print(root.get());
     const std::string out = text ? text : "";
@@ -92,6 +110,10 @@ State loadState(const std::string& json, const Bible& b, bool* whole) {
     Place p;
     cJSON_ArrayForEach(v, item("bookmarks")) if (place(v, p) && !s.bookmarked(p)) s.bookmarks.push_back(p);
     cJSON_ArrayForEach(v, item("highlights")) if (place(v, p)) s.highlights.insert(p);
+    cJSON_ArrayForEach(v, item("notes")) {
+        const cJSON* words = cJSON_GetObjectItemCaseSensitive(v, "text");
+        if (cJSON_IsString(words) && place(cJSON_GetObjectItemCaseSensitive(v, "verse"), p)) s.setNote(p, words->valuestring);
+    }
     cJSON_ArrayForEach(v, item("searches")) if (cJSON_IsString(v) && s.searches.size() < State::SEARCHES) s.searches.push_back(v->valuestring);
     return s;
 }

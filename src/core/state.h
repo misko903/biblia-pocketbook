@@ -1,5 +1,6 @@
-// What the application remembers: the place, settings, bookmarks, highlighted verses and searches.
+// What the application remembers: the place, settings, bookmarks, highlighted verses, notes and searches.
 #pragma once
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -26,10 +27,12 @@ struct State {
     int fontSize = 3, spacing = 1;
     std::vector<Place> bookmarks;  // the newest one first
     std::set<Place> highlights;
+    std::map<Place, std::string> notes;  // never an empty one
     std::vector<std::string> searches;  // the newest one first
     bool bookmarked(const Place& p) const;
     void toggleBookmark(const Place& p);
     void toggleHighlight(const Place& p);
+    void setNote(const Place& p, const std::string& text);  // in one line; without words it is removed
     void remember(const std::string& query);
 };
 // Marks are the same in all translations; some can be verses that the one being read does not have, see readStoredPlace.

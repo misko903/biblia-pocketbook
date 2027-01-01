@@ -23,6 +23,7 @@ The whole Catholic Bible in seven languages for PocketBook e-readers. Reading ne
 - A place chosen with three taps: book, chapter, verse; while reading, tap the name of the chapter at the top
 - Search that ignores accents; words in quotation marks must stand next to each other; a reference such as `Jn 3,16` opens the verse
 - Bookmarks and highlighted verses: hold your finger on a verse while reading
+- Notes to verses: the same window; while reading, an icon at the margin shows them, and a tap on it opens the note. All of them are in Bookmarks
 - A verse compared in all translations: the same window; tap a translation there to read on in it
 - Eight sizes of letters, three line spacings, dark mode together with the reader (firmware 6.8 and newer)
 - The system panel of the reader takes no room: swipe down from the top, tap the black tab with an arrow at the upper edge or an empty place in the header; the application points this out once, at the first start
@@ -48,7 +49,7 @@ RK3566 chip (InkPad One, Verta, PocketBook Q).
 Apart from the Slovak and the French one, these are old translations with older language and spelling: newer ones are protected and must not be
 distributed freely. We have not found a free Catholic translation into Czech, Hungarian or Italian.
 
-Bookmarks and highlighted verses are shared by all translations. After switching you stay at the same place, even where the psalms are numbered
+Bookmarks, highlighted verses and notes are shared by all translations. After switching you stay at the same place, even where the psalms are numbered
 differently (Psalm 23 of the Slovak translation is Psalm 22 in those made from the Vulgate). The search goes through the chosen translation;
 the Slovak abbreviations of books work in every one.
 
@@ -58,7 +59,7 @@ the Slovak abbreviations of books work in every one.
 2. Disconnect the reader, turn it off completely and on again. The application is among the user applications, without an icon.
 3. Open it once: it adds itself with an icon to the group General. Turn the reader off and on once more.
 
-The place of reading, bookmarks, settings and the log are in `system/biblia`. The original menu of the reader stays in
+The place of reading, bookmarks, notes, settings and the log are in `system/biblia`. The original menu of the reader stays in
 `system/profiles/default/config/desktop/view.json.biblia.bak`. No files that the reader would take for books are created in the storage.
 
 ## Development

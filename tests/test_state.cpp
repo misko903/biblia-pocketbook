@@ -31,3 +31,14 @@ TEST(stored_places) {
     for (int i = 0; i < 73; ++i) EQ(std::string(ABBREVIATIONS[i]), bible().books()[i].abbr);
     State s; s.opened = s.away = true; s.word = 12; s.originWord = 7; CHECK(!s.panelShown && !s.verseHidden); s.panelShown = s.verseHidden = true; s = loadState(saveState(s, bible()), bible()); CHECK(s.panelShown && s.verseHidden); EQ(s.word, 12); EQ(s.originWord, 7);
 }
+TEST(notes) {
+    State s; s.opened = true; const Place a = {49, 2, 15}, b = {0, 0, 0}, psalm = {20, 22, 0};
+    s.setNote(a, "  môj \"text\"\n druhý\triadok "); s.setNote(b, "x"); s.setNote(psalm, std::string(3000, 'a') + " ž");
+    EQ(s.notes[a], "môj \"text\"  druhý riadok"); CHECK(s.notes.begin()->first == b);  // as in the Bible
+    bool ok = false; s = loadState(saveState(s, bible()), bible(), &ok); CHECK(ok); EQ((int)s.notes.size(), 3);
+    EQ(s.notes[a], "môj \"text\"  druhý riadok"); EQ((int)s.notes[psalm].size(), 3003);
+    s.setNote(a, " \n "); EQ((int)s.notes.size(), 2); s.setNote(a, ""); EQ((int)s.notes.size(), 2); s.setNote(b, "y"); EQ(s.notes[b], "y");
+    // what is damaged is left out, the rest stays
+    s = loadState(R"({"notes":[{"verse":"Jn 3,16","text":"a"},{"verse":"Jn 99,1","text":"b"},{"verse":"Jn 3,17"},{"text":"c"},5,{"verse":"Jn 3,18","text":7},{"verse":"Gn 1,1","text":""},{"verse":"Gn 1,2","text":"d"}]})", bible());
+    EQ((int)s.notes.size(), 2); EQ(s.notes[a], "a"); s = loadState(R"({"notes":"x"})", bible()); CHECK(s.notes.empty());
+}

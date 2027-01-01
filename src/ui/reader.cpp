@@ -42,7 +42,7 @@ void App::go(const Place& p, bool marked, int word) {
 void App::lookAt(const Place& p) {
     if (state_.opened && !state_.away) state_.origin = state_.place, state_.originWord = state_.word, state_.away = true;
     state_.inPlan = false;
-    list_ = screen_;
+    list_ = screen_ == Screen::Note ? noteFrom_ : screen_;
     go(p, true);
     if (state_.origin == p) state_.away = false;
 }
@@ -132,6 +132,7 @@ void App::drawReading() {
         else pf::text(left + k.x, top() + k.y, k.text, size, 0);
         if (k.verse == marked_) pf::fill(u(26), top() + k.y - line / 2, u(8), line, 0);
     }
+    drawNoteMarks();
     text(w - left, u(57), std::to_string(page_ + 1) + "/" + std::to_string(pages_.size()), 28, RIGHT, u(150));
 }
 

@@ -35,7 +35,8 @@ void allowDarkMode() {
 }
 
 // The answer of the keyboard is handed over after it has closed, else it would lie over the new screen.
-char typed[256];
+constexpr int LETTERS = 1000;  // whether the firmware counts letters or bytes is not known, so there is room for both
+char typed[4 * LETTERS + 1];
 std::string answer;
 bool confirmed = false, asking = false, hidden = false;  // asking: the keyboard is open
 void answerProc() {
@@ -128,7 +129,7 @@ void keyboard(const std::string& title, const std::string& start) {
     static std::string shown;
     shown = title;
     asking = true;
-    OpenKeyboard(shown.c_str(), typed, sizeof typed - 1, KBD_NORMAL, keyboardProc);
+    OpenKeyboard(shown.c_str(), typed, LETTERS, KBD_NORMAL, keyboardProc);
 }
 void close() { CloseApp(); }
 std::string version() {

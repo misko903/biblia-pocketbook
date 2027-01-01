@@ -35,8 +35,8 @@ public:
     void exit() { store(); }  // too late to say anything
 
 private:
-    enum class Screen { Home, Books, Chapters, Verses, Reading, Search, Marks, Settings, Texts, Compare, About, Plan, Broken };
-    enum class Window { None, Verse, Note, Panel };
+    enum class Screen { Home, Books, Chapters, Verses, Reading, Search, Marks, Settings, Texts, Compare, About, Plan, Note, Broken };
+    enum class Window { None, Verse, Message, Panel };
     enum Align { LEFT, CENTER, RIGHT };
     struct Rect {
         int x = 0, y = 0, w = 0, h = 0;
@@ -101,6 +101,15 @@ private:
     int lineHeight() const;
     int top() const { return u(118); }
 
+    // notes.cpp
+    const Place* noteOf(const Place& p) const;  // where the note of this verse is stored, or null
+    void openNote(const Place& p);
+    void writeNote(const Place& p);
+    void noteTyped(const std::string& words);
+    void askNoteDelete();
+    void drawNote();
+    void drawNoteMarks();
+
     // picker.cpp
     void drawBooks();
     void drawNumbers();  // chapters or verses
@@ -126,7 +135,7 @@ private:
     void drawSearch();
     void drawMarks();
     void drawSettings();
-    void drawPlaces(const std::vector<Place>& places, int top, const std::string& count, const std::string& none);  // from the top
+    void drawPlaces(const std::vector<Place>& places, int top, const std::string& count, const std::string& none, bool notes = false);  // from the top; notes: with them in the place of the verses
     void runSearch(const std::string& query);
     Scope scope() const;
 
@@ -140,7 +149,7 @@ private:
     Screen lastList_ = Screen::Reading;  // whose page listPage_ is
     Window window_ = Window::None;
     std::vector<Button> buttons_;
-    std::string note_;                 // the text of Window::Note
+    std::string note_;                 // the text of Window::Message
     const char* noteAction_ = nullptr;
     std::function<void()> noteRun_;
     bool busy_ = false, confirmed_ = false;  // waiting for the network; this version has started well
@@ -167,7 +176,11 @@ private:
     Screen comparedFrom_ = Screen::Reading, textsFrom_ = Screen::Settings;  // where the arrow back leads
     Screen shown_ = Screen::Books;
     bool warned_ = false;        // that the state cannot be written
-    bool highlights_ = false;    // Marks shows them instead of the bookmarks
+    int marks_ = 0;              // Marks shows bookmarks, highlighted verses or notes
+    Place noteAt_;               // the note that is open or being written
+    Screen noteFrom_ = Screen::Reading;
+    int notePage_ = 0, notePages_ = 1;
+    bool writing_ = false;       // the keyboard was opened for a note, not for the search
 };
 
 }  // namespace biblia
