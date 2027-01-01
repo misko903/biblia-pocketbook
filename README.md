@@ -1,70 +1,81 @@
 <img src="docs/icon.png" width="100" align="right" alt="">
 
-# Biblia pre PocketBook
+# Bible for PocketBook
 
-Celá Biblia v slovenčine a v ďalších šiestich jazykoch pre čítačky PocketBook. Na čítanie netreba internet. Neoficiálna aplikácia, s firmou PocketBook nesúvisí.
+The whole Catholic Bible in seven languages for PocketBook e-readers. Reading needs no internet. An unofficial application, not affiliated with PocketBook.
 
-![Domov s veršom dňa, čítanie, výber prekladu a porovnanie prekladov](docs/screens.png)
+> [!TIP]
+> ## 📲 Install it from the [PB Community Market](https://misko903.github.io/pocketbook-market/#biblia)
+> The easiest way: the market installs the Bible right on the reader with one tap and offers its new versions.
+>
+> 1. [**Download the market**](https://github.com/misko903/pocketbook-market/releases/latest/download/market-pocketbook.zip), unpack it and copy the folder `applications` to the root of the storage of the reader, merging it with the one already there.
+> 2. Disconnect the reader and open **PB Community Market** among the applications. If it is not there, restart the reader.
+> 3. Find **Bible** and tap Install.
+>
+> Without the market: [manual installation](#manual-installation).
 
-- 73 kníh Starého a Nového zákona vrátane deuterokánonických, slovenský katolícky preklad
-- Ďalšie katolícke preklady, vyberajú sa v nastaveniach alebo ťuknutím na skratku prekladu pri čítaní: pozri [Preklady](#preklady)
-- Domov s veršom dňa, pokračovaním v čítaní a poslednou záložkou; ukáže sa pri prvom otvorení v daný deň, inak sa aplikácia otvorí tam, kde ste skončili. Verš dňa sa dá skryť a potom sa Domov sám neotvára, ak nemáte zapnutý plán čítania
-- Plán čítania: celá Biblia na 365 dní, Nový zákon na 90 alebo evanjeliá na 30; vynechaný deň plán len posunie a ostatné čítanie má vlastné miesto
-- Výber miesta tromi ťuknutiami: kniha, kapitola, verš; pri čítaní ťuknite hore na názov kapitoly
-- Hľadanie slov bez ohľadu na diakritiku; slová v úvodzovkách musia stáť vedľa seba; odkaz ako `Jn 3,16` otvorí verš
-- Záložky a zvýraznené verše: pri čítaní podržte prst na verši
-- Porovnanie verša vo všetkých prekladoch: to isté okno; ťuknutím na preklad v ňom čítate ďalej
-- Osem veľkostí písma, tri riadkovania, tmavý režim spolu s čítačkou (firmvér 6.8 a novší)
-- Systémová lišta čítačky nezaberá miesto: potiahnite prstom zhora nadol, ťuknite na čierne ouško so šípkou pri hornom okraji alebo na voľné miesto v hlavičke; aplikácia na to pri prvom spustení raz upozorní
-- Listovanie ťuknutím, potiahnutím alebo tlačidlami
-- Rozhranie: angličtina, čeština, francúzština, holandčina, chorvátčina, maďarčina, nemčina, poľština, portugalčina, rumunčina,
-  slovenčina, slovinčina, španielčina, taliančina, ukrajinčina
-- Aktualizácia priamo z čítačky, len keď o ňu požiadate; inak sa aplikácia na internet nepripája
+![Home with the verse of the day, reading, the choice of translation and a comparison of translations](docs/screens.png)
 
-**Stav:** skúšobná verzia. Vyskúšaná na PB634 (Verse Pro); na iných modeloch ju zatiaľ nikto neskúšal, ani verziu pre čip
-RK3566 (InkPad One, Verta, PocketBook Q).
+- 73 books of the Old and New Testament including the deuterocanonical ones
+- Seven Catholic translations, chosen in the settings or by tapping the abbreviation of the translation while reading: see [Translations](#translations)
+- Home with the verse of the day, the place to continue reading and the latest bookmark; it appears at the first opening on a given day, otherwise the application opens where you stopped. The verse of the day can be hidden, and then Home does not open by itself unless a reading plan is on
+- Reading plans: the whole Bible in 365 days, the New Testament in 90 or the Gospels in 30; a missed day only moves the plan, and your other reading keeps its own place
+- A place chosen with three taps: book, chapter, verse; while reading, tap the name of the chapter at the top
+- Search that ignores accents; words in quotation marks must stand next to each other; a reference such as `Jn 3,16` opens the verse
+- Bookmarks and highlighted verses: hold your finger on a verse while reading
+- A verse compared in all translations: the same window; tap a translation there to read on in it
+- Eight sizes of letters, three line spacings, dark mode together with the reader (firmware 6.8 and newer)
+- The system panel of the reader takes no room: swipe down from the top, tap the black tab with an arrow at the upper edge or an empty place in the header; the application points this out once, at the first start
+- Pages turned by tapping, swiping or with the keys
+- Interface: Croatian, Czech, Dutch, English, French, German, Hungarian, Italian, Polish, Portuguese, Romanian, Slovak, Slovenian, Spanish, Ukrainian
+- Updates right from the reader, only when you ask for them; otherwise the application does not connect to the internet
 
-## Preklady
+**Status:** test version. Tried on the PB634 (Verse Pro); nobody has tried it on other models yet, nor the version for the
+RK3566 chip (InkPad One, Verta, PocketBook Q).
 
-| Jazyk | Preklad | Práva |
+## Translations
+
+| Language | Translation | Rights |
 |---|---|---|
-| slovenčina | Slovenský katolícky preklad, SZ 1955, NZ 1986 | Spolok svätého Vojtecha, Trnava |
-| latinčina | Vulgata Clementina | voľné dielo |
-| angličtina | Douay-Rheims Bible, 1899 | voľné dielo |
-| nemčina | Allioli-Bibel, 1839 | voľné dielo |
-| francúzština | Bible néo-Crampon Libre, 2022 | Fraternité de Tibériade, CC BY-SA 4.0 |
-| španielčina | Torres Amat, 1884 | voľné dielo |
-| poľština | Biblia Jakuba Wujka, 1911 | voľné dielo |
+| Slovak | Slovenský katolícky preklad, OT 1955, NT 1986 | Spolok svätého Vojtecha, Trnava |
+| Latin | Vulgata Clementina | public domain |
+| English | Douay-Rheims Bible, 1899 | public domain |
+| German | Allioli-Bibel, 1839 | public domain |
+| French | Bible néo-Crampon Libre, 2022 | Fraternité de Tibériade, CC BY-SA 4.0 |
+| Spanish | Torres Amat, 1884 | public domain |
+| Polish | Biblia Jakuba Wujka, 1911 | public domain |
 
-Okrem francúzskeho sú to staré preklady so starším jazykom a pravopisom: novšie sú chránené a nesmú sa voľne šíriť. Voľný katolícky
-preklad do češtiny, maďarčiny ani taliančiny sme nenašli.
+Apart from the Slovak and the French one, these are old translations with older language and spelling: newer ones are protected and must not be
+distributed freely. We have not found a free Catholic translation into Czech, Hungarian or Italian.
 
-Záložky a zvýraznené verše platia vo všetkých prekladoch. Po prepnutí ostanete na tom istom mieste, aj keď sa žalmy číslujú inak
-(slovenský Ž 23 je v preklade z Vulgáty Ž 22). Hľadá sa vo vybranom preklade; slovenské skratky kníh platia v každom.
+Bookmarks and highlighted verses are shared by all translations. After switching you stay at the same place, even where the psalms are numbered
+differently (Psalm 23 of the Slovak translation is Psalm 22 in those made from the Vulgate). The search goes through the chosen translation;
+the Slovak abbreviations of books work in every one.
 
-## Inštalácia
+## Manual installation
 
-1. Rozbaľte `bible-pocketbook.zip` a priečinok `applications` skopírujte do koreňa úložiska čítačky.
-2. Čítačku odpojte, úplne vypnite a zapnite. Aplikácia je medzi vlastnými, bez ikony.
-3. Raz ju otvorte: pridá sa s ikonou medzi Všeobecné. Čítačku ešte raz vypnite a zapnite.
+1. Download [bible-pocketbook.zip](https://github.com/misko903/bible-pocketbook/releases/latest/download/bible-pocketbook.zip), unpack it and copy the folder `applications` to the root of the storage of the reader.
+2. Disconnect the reader, turn it off completely and on again. The application is among the user applications, without an icon.
+3. Open it once: it adds itself with an icon to the group General. Turn the reader off and on once more.
 
-Miesto čítania, záložky, nastavenia a záznam sú v `system/biblia`. Pôvodné menu čítačky ostáva v
-`system/profiles/default/config/desktop/view.json.biblia.bak`. V úložisku nevznikajú žiadne súbory, ktoré by čítačka
-pokladala za knihy.
+The place of reading, bookmarks, settings and the log are in `system/biblia`. The original menu of the reader stays in
+`system/profiles/default/config/desktop/view.json.biblia.bak`. No files that the reader would take for books are created in the storage.
 
-## Vývoj
+## Development
 
-Treba Python s balíkmi z `tools/requirements.txt`; jediný prekladač je zig z nich.
+You need Python with the packages from `tools/requirements.txt`; the only compiler is zig, which is one of them.
 
-- `python tools/make.py test`: testy textu, odkazov, hľadania, strán a uloženého stavu
-- `python tools/check_screens.py`: obrazovky na piatich rozlíšeniach a v pätnástich jazykoch, aj náhodným ťukaním
-- `python tools/sim.py <skript> <priečinok>`: obrázky obrazoviek
-- `python tools/package.py <verzia>`: balík pre oba druhy procesorov; `inkview.h` a `hwconfig.h` z PocketBook SDK patria do
-  `build/sdk`, pozri [build.yml](.github/workflows/build.yml)
-- `python tools/text.py`: vyrobí `data/bible.dat` zo súborov zo [sk-spell](https://spell.linux.sk/biblia-sk/) a skontroluje ho
-- `python tools/translations.py`: vyrobí ostatné preklady zo súborov z [eBible.org](https://ebible.org) a [CrossWire](https://crosswire.org)
+- `python tools/make.py test`: tests of the text, references, search, pages and the stored state
+- `python tools/check_screens.py`: the screens on five resolutions and in fifteen languages, also by random taps
+- `python tools/sim.py <script> <folder>`: pictures of the screens
+- `python tools/package.py <version>`: the package for both kinds of processors; `inkview.h` and `hwconfig.h` from the PocketBook SDK belong in
+  `build/sdk`, see [build.yml](.github/workflows/build.yml)
+- `python tools/text.py`: makes `data/bible.dat` from the files of [sk-spell](https://spell.linux.sk/biblia-sk/) and checks it
+- `python tools/translations.py`: makes the other translations from the files of [eBible.org](https://ebible.org) and [CrossWire](https://crosswire.org)
 
-## Licencia
+The project is kept in English: documentation, code, commits, issues and releases.
 
-Aplikácia GPL-3.0, cJSON a miniz v `third_party/` MIT. **Texty Biblie pod GPL nepatria:** práva k slovenskému má Spolok
-svätého Vojtecha, Trnava, francúzsky je pod CC BY-SA 4.0, ostatné sú voľné diela, pozri [data/TEXT-LICENSE](data/TEXT-LICENSE).
+## Licence
+
+The application is under GPL-3.0, cJSON and miniz in `third_party/` under MIT. **The texts of the Bible are not under the GPL:** the rights to the
+Slovak one belong to Spolok svätého Vojtecha, Trnava, the French one is under CC BY-SA 4.0 and the others are in the public domain, see [data/TEXT-LICENSE](data/TEXT-LICENSE).
