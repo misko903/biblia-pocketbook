@@ -46,3 +46,5 @@
 {"update_failed", "Het bijwerken is mislukt, de huidige versie blijft. Probeer het later opnieuw."},
 {"about_source", "Broncode en fouten melden:"},
 {"translation", "Bijbelvertaling"},
+{"compare", "Vertalingen vergelijken"},
+{"save_failed", "De plaats en de bladwijzers kunnen niet worden opgeslagen. Controleer of de reader vrij geheugen heeft."},

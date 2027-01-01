@@ -40,5 +40,12 @@ private:
 };
 // The place from a text counted in one of the ways in this one; the nearest one when it is not there.
 Place placeIn(const Bible& b, Place p, bool fromVulgate);
+// One verse out of a file that is not loaded whole: its label and words. False when the file is no text.
+bool oneVerse(std::string_view file, const Place& p, bool fromVulgate, std::string& label, std::string& words);
+// "Jn 3,16" in the Slovak way, whatever translation is read: so are places stored. They may be verses b does not have,
+// but always in one of its chapters.
+extern const char* const ABBREVIATIONS[73];
+std::string storedPlace(const Bible& b, const Place& p);
+bool readStoredPlace(const Bible& b, const std::string& text, Place& p);
 std::string label(const Bible& b, const Place& p, bool withVerse);  // "Jn 3,16", "Jn 3"
 }  // namespace biblia

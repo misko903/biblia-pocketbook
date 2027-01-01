@@ -46,3 +46,5 @@
 {"update_failed", "A frissítés nem sikerült, a jelenlegi verzió megmarad. Próbálja meg később."},
 {"about_source", "Forráskód és hibajelentés:"},
 {"translation", "Bibliafordítás"},
+{"compare", "Fordítások összehasonlítása"},
+{"save_failed", "A hely és a könyvjelzők nem menthetők. Ellenőrizze, hogy van-e szabad memória az olvasón."},

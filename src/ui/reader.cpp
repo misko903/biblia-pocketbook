@@ -26,11 +26,12 @@ void App::layout() {
     };
     const LayoutSpec spec = {pf::width() - 2 * u(56), bottom() - top() - u(10), lineHeight(), size * 27 / 100, u(110)};
     pages_ = layoutChapter(bible_.books()[state_.place.book].chapters[state_.place.chapter], spec, measure);
-    page_ = pageOfVerse(pages_, state_.place.verse);
+    page_ = pageOfVerse(pages_, state_.place.verse, state_.word);
 }
 
-void App::go(const Place& p, bool marked) {
+void App::go(const Place& p, bool marked, int word) {
     state_.place = p;
+    state_.word = word;
     state_.opened = true;
     marked_ = marked ? p.verse : -1;
     screen_ = Screen::Reading;
@@ -39,7 +40,7 @@ void App::go(const Place& p, bool marked) {
 }
 
 void App::lookAt(const Place& p) {
-    if (state_.opened && !state_.away) state_.origin = state_.place, state_.away = true;
+    if (state_.opened && !state_.away) state_.origin = state_.place, state_.originWord = state_.word, state_.away = true;
     list_ = screen_;
     go(p, true);
     if (state_.origin == p) state_.away = false;
@@ -48,9 +49,9 @@ void App::lookAt(const Place& p) {
 void App::comeBack() {
     state_.away = false;
     list_ = Screen::Reading;
-    go(state_.origin, false);
+    go(state_.origin, false, state_.originWord);
     draw(false);
-    store();
+    save();
 }
 
 void App::turnPage(int direction) {
@@ -67,19 +68,22 @@ void App::turnPage(int direction) {
         if (!bible_.valid(other)) return;  // the beginning or the end of the Bible
         p = other;
         state_.away = false;  // the reading goes on here
+        state_.word = 0;
         layout();
         page_ = direction > 0 ? 0 : static_cast<int>(pages_.size()) - 1;
     }
     // the first verse that begins on the page: another size of letters stays with it
     const Page& page = pages_[page_];
     p.verse = page.firstVerse;
+    state_.word = wordsBefore(pages_, page_);
     for (const Piece& k : page.pieces)
         if (k.number) {
             p.verse = k.verse;
+            state_.word = 0;
             break;
         }
     draw(false);
-    store();  // the page does not wait for it
+    save();  // the page does not wait for it
 }
 
 int App::verseAt(int x, int y) const {
@@ -107,9 +111,14 @@ void App::drawReading() {
     }});
     if (page_ == 0) text(w / 2, top() + u(52), bible_.books()[p.book].name + " " + chapter, 54, CENTER, w - 2 * left, true);
     const std::vector<Piece>& pieces = pages_[page_].pieces;
+    std::vector<int> highlighted;
+    for (const Place& m : state_.highlights) {
+        const Place n = nearest(m);
+        if (n.book == p.book && n.chapter == p.chapter) highlighted.push_back(n.verse);
+    }
     for (size_t i = 0; i < pieces.size(); ++i) {  // under the words
         const Piece& k = pieces[i];
-        if (!state_.highlights.count({p.book, p.chapter, k.verse})) continue;
+        if (std::find(highlighted.begin(), highlighted.end(), k.verse) == highlighted.end()) continue;
         const bool joined = i + 1 < pieces.size() && pieces[i + 1].y == k.y && pieces[i + 1].verse == k.verse;
         pf::fill(left + k.x, top() + k.y - line * 45 / 100, joined ? pieces[i + 1].x - k.x : k.w, line * 9 / 10, 205);
     }

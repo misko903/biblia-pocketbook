@@ -4,7 +4,6 @@
 #include <memory>
 
 #include "cJSON.h"
-#include "reference.h"
 
 namespace biblia {
 
@@ -30,8 +29,10 @@ void State::remember(const std::string& query) {
 std::string saveState(const State& s, const Bible& b) {
     std::unique_ptr<cJSON, void (*)(cJSON*)> root(cJSON_CreateObject(), cJSON_Delete);
     cJSON_AddNumberToObject(root.get(), "version", 1);
-    if (s.opened) cJSON_AddStringToObject(root.get(), "place", label(b, s.place, true).c_str());
-    if (s.away) cJSON_AddStringToObject(root.get(), "origin", label(b, s.origin, true).c_str());
+    if (s.opened) cJSON_AddStringToObject(root.get(), "place", storedPlace(b, s.place).c_str());
+    if (s.away) cJSON_AddStringToObject(root.get(), "origin", storedPlace(b, s.origin).c_str());
+    if (s.opened && s.word) cJSON_AddNumberToObject(root.get(), "word", s.word);
+    if (s.away && s.originWord) cJSON_AddNumberToObject(root.get(), "originWord", s.originWord);
     cJSON_AddNumberToObject(root.get(), "font", s.fontSize);
     cJSON_AddNumberToObject(root.get(), "spacing", s.spacing);
     const auto add = [&](const char* key, const std::string& text) {
@@ -39,8 +40,8 @@ std::string saveState(const State& s, const Bible& b) {
         if (!a) a = cJSON_AddArrayToObject(root.get(), key);
         cJSON_AddItemToArray(a, cJSON_CreateString(text.c_str()));
     };
-    for (const Place& p : s.bookmarks) add("bookmarks", label(b, p, true));
-    for (const Place& p : s.highlights) add("highlights", label(b, p, true));
+    for (const Place& p : s.bookmarks) add("bookmarks", storedPlace(b, p));
+    for (const Place& p : s.highlights) add("highlights", storedPlace(b, p));
     for (const std::string& q : s.searches) add("searches", q);
     char* text = cJSON_Print(root.get());
     const std::string out = text ? text : "";
@@ -54,12 +55,16 @@ State loadState(const std::string& json, const Bible& b, bool* whole) {
     if (whole) *whole = cJSON_IsObject(root.get());
     if (!cJSON_IsObject(root.get())) return s;
     const auto item = [&](const char* key) { return cJSON_GetObjectItemCaseSensitive(root.get(), key); };
-    const auto place = [&](const cJSON* v, Place& p) { return cJSON_IsString(v) && parseReference(b, v->valuestring, p) == RefResult::Ok; };
+    const auto place = [&](const cJSON* v, Place& p) { return cJSON_IsString(v) && readStoredPlace(b, v->valuestring, p); };
     const auto number = [&](const char* key, int count, int& out) {
         if (cJSON_IsNumber(item(key))) out = std::max(0, std::min(item(key)->valueint, count - 1));
     };
     s.opened = place(item("place"), s.place);
     s.away = s.opened && place(item("origin"), s.origin);
+    if (s.opened) s.place = placeIn(b, s.place, b.info().vulgate);  // the nearest verse
+    if (s.away) s.origin = placeIn(b, s.origin, b.info().vulgate);
+    if (s.opened) number("word", 10000, s.word);
+    if (s.away) number("originWord", 10000, s.originWord);
     number("font", State::FONTS, s.fontSize);
     number("spacing", State::SPACINGS, s.spacing);
     const cJSON* v = nullptr;

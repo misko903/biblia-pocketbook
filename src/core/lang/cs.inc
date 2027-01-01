@@ -46,3 +46,5 @@
 {"update_failed", "Aktualizace se nepodařila, dosavadní verze zůstává. Zkuste to později."},
 {"about_source", "Zdrojový kód a hlášení chyb:"},
 {"translation", "Překlad Bible"},
+{"compare", "Porovnat překlady"},
+{"save_failed", "Místo a záložky nelze uložit. Zkontrolujte, zda má čtečka volnou paměť."},

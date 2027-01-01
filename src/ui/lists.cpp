@@ -20,14 +20,14 @@ void App::drawPlaces(const std::vector<Place>& places, int y, const std::string&
         return;
     }
     for (int i = listPage_ * fit; i < std::min(n, (listPage_ + 1) * fit); ++i, y += row) {
-        const Place p = places[i];
+        const Place p = nearest(places[i]);
         text(left, y + u(30), label(bible_, p, true), 32, LEFT, w, true);
         paragraph(left, y + u(72), w, std::string(bible_.verse(p)), 30, 2);
         pf::fill(left, y + row - 1, w, 1, 120);
         buttons_.push_back({{0, y, pf::width(), row}, [this, p] {
             lookAt(p);
             draw(false);
-            store();
+            save();
         }});
     }
     const int middle = pf::width() / 2, line = pf::height() - u(50);
@@ -68,7 +68,7 @@ void App::drawSearch() {
             lookAt({book_, 0, 0});
             marked_ = -1;
             draw(false);
-            store();
+            save();
         }, false, 34, Icon::Book);
         y += u(100);
     }
@@ -124,8 +124,8 @@ void App::runSearch(const std::string& query) {
             break;
         }
     }
-    store();
     draw(true);
+    save();
 }
 
 void App::drawMarks() {
@@ -148,8 +148,8 @@ void App::drawSettings() {
         if (to < 0 || to >= count) return;
         value = to;
         layout();
-        store();
         draw(false);
+        save();
     };
     text(left, u(170), T("font_size"), 36, LEFT, w, true);
     button({left, u(210), u(220), u(110)}, "A−", [this, change] { change(state_.fontSize, state_.fontSize - 1, State::FONTS); }, false, 38);

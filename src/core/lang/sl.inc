@@ -46,3 +46,5 @@
 {"update_failed", "Posodobitev ni uspela, ostaja sedanja različica. Poskusite znova pozneje."},
 {"about_source", "Izvorna koda in prijava napak:"},
 {"translation", "Prevod Svetega pisma"},
+{"compare", "Primerjaj prevode"},
+{"save_failed", "Mesta in zaznamkov ni mogoče shraniti. Preverite, ali ima bralnik prost pomnilnik."},

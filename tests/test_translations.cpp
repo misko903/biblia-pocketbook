@@ -6,6 +6,7 @@
 #include "fold.h"
 #include "reference.h"
 #include "search.h"
+#include "state.h"
 #include "test.h"
 #include "text.h"
 using namespace biblia;
@@ -90,4 +91,52 @@ TEST(words_of_translations) {
     EQ(la.find("\"caelum et terram\"", {0, 1}).places.size() > 0, true); CHECK(la.find("\"caelum et terram\"", {0, 1}).places[0] == (Place{0, 0, 0}));
     Search de(other("de"));
     CHECK(de.find("dreissig", {0, 73}).places.size() > 10);
+}
+TEST(one_verse_without_the_whole_text) {
+    for (const std::string id : OTHERS) {
+        std::ifstream f("data/bible-" + id + ".dat", std::ios::binary);
+        std::stringstream s;
+        s << f.rdbuf();
+        const std::string file = s.str();
+        const Bible& b = other(id);
+        for (const Place p : {Place{0, 0, 0}, Place{20, 22, 0}, Place{20, 9, 17}, Place{33, 2, 0}, Place{43, 2, 23}, Place{49, 2, 15}, Place{72, 21, 20}, Place{20, 11, 8}}) {
+            std::string name, words;
+            CHECK(oneVerse(file, p, false, name, words));
+            const Place q = placeIn(b, p, false);
+            EQ(name, label(b, q, true)); EQ(words, std::string(b.verse(q)));
+        }
+    }
+    std::string a, b;
+    CHECK(!oneVerse("", {0, 0, 0}, false, a, b)); CHECK(!oneVerse("no text\n", {0, 0, 0}, false, a, b));
+}
+TEST(marks_are_common_to_all_translations) {
+    State s;
+    s.opened = true;
+    s.place = {20, 22, 0};
+    const Bible& sk = bible();
+    for (int i = 0; i < 73; ++i) {  // the last verses are those that others may not have
+        const int c = (int)sk.books()[i].chapters.size() - 1;
+        s.toggleBookmark({i, c, (int)sk.books()[i].chapters[c].size() - 1});
+    }
+    for (int c = 0; c < 150; ++c) s.toggleHighlight({20, c, (int)sk.books()[20].chapters[c].size() - 1});
+    const std::string stored = saveState(s, sk);
+    for (const std::string id : OTHERS) {
+        const Bible& b = other(id);
+        State there = loadState(stored, b);
+        CHECK(there.place == (Place{20, id == "fr" ? 22 : 21, 0}));
+        EQ((int)there.bookmarks.size(), 73); EQ((int)there.highlights.size(), 150);
+        for (const Place& p : there.bookmarks) CHECK(b.valid(placeIn(b, p, b.info().vulgate)));
+        there.place = {20, 21, 0};
+        if (id == "fr") there.place.chapter = 22;
+        const State again = loadState(saveState(there, b), sk);
+        CHECK(again.bookmarks == s.bookmarks); CHECK(again.highlights == s.highlights); CHECK(again.place == s.place);
+    }
+    // and every verse of another one comes back to itself
+    const Bible& en = other("en");
+    for (int i = 0; i < 73; ++i)
+        for (int c = 0; c < (int)en.books()[i].chapters.size(); ++c)
+            for (int v = 0; v < (int)en.books()[i].chapters[c].size(); ++v) {
+                Place p;
+                CHECK(readStoredPlace(en, storedPlace(en, {i, c, v}), p)); CHECK(p == (Place{i, c, v}));
+            }
 }

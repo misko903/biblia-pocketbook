@@ -24,14 +24,10 @@ int findBook(const Bible& b, const std::string& name, bool& exact) {
     for (int i = 0; i < n; ++i) if (plain(b.books()[i].abbr) == name) return i;
     for (int i = 0; i < n; ++i) if (plain(b.books()[i].name) == name) return i;
     // the Slovak abbreviations are understood in every translation, and some other ways of writing them
-    static const char* const slovak[] = {"gn", "ex", "lv", "nm", "dt", "joz", "sdc", "rut", "1sam", "2sam", "1kr", "2kr", "1krn", "2krn", "ezd", "neh", "tob", "jdt",
-        "est", "job", "z", "pris", "kaz", "pies", "mud", "sir", "iz", "jer", "nar", "bar", "ez", "dan", "oz", "joel", "am", "abd", "jon", "mich", "nah", "hab", "sof",
-        "ag", "zach", "mal", "1mach", "2mach", "mt", "mk", "lk", "jn", "sk", "rim", "1kor", "2kor", "gal", "ef", "flp", "kol", "1sol", "2sol", "1tim", "2tim", "tit",
-        "flm", "hebr", "jak", "1pt", "2pt", "1jn", "2jn", "3jn", "jud", "zjv"};
     static const std::pair<const char*, const char*> others[] = {{"fil", "flp"}, {"1tes", "1sol"}, {"2tes", "2sol"}, {"genesis", "gn"}, {"zid", "hebr"}};
     std::string known = name;
     for (const auto& other : others) if (name == other.first) known = other.second;
-    for (int i = 0; i < n && n == 73; ++i) if (known == slovak[i]) return i;
+    for (int i = 0; i < n && n == 73; ++i) if (known == fold(ABBREVIATIONS[i])) return i;
     exact = false;
     int found = -1;
     if (name.size() < 3) return -1;

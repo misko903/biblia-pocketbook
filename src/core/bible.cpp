@@ -1,6 +1,7 @@
 #include "bible.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <tuple>
 
 namespace biblia {
@@ -49,6 +50,68 @@ Place converted(const Place& p, bool toVulgate) {
     return p;
 }
 }  // namespace
+
+const char* const ABBREVIATIONS[73] = {
+    "Gn", "Ex", "Lv", "Nm", "Dt", "Joz", "Sdc", "Rút", "1Sam", "2Sam", "1Kr", "2Kr", "1Krn", "2Krn", "Ezd", "Neh", "Tob", "Jdt", "Est", "Jób", "Ž",
+    "Prís", "Kaz", "Pies", "Múd", "Sir", "Iz", "Jer", "Nár", "Bar", "Ez", "Dan", "Oz", "Joel", "Am", "Abd", "Jon", "Mich", "Nah", "Hab", "Sof", "Ag",
+    "Zach", "Mal", "1Mach", "2Mach", "Mt", "Mk", "Lk", "Jn", "Sk", "Rim", "1Kor", "2Kor", "Gal", "Ef", "Flp", "Kol", "1Sol", "2Sol", "1Tim", "2Tim",
+    "Tít", "Flm", "Hebr", "Jak", "1Pt", "2Pt", "1Jn", "2Jn", "3Jn", "Júd", "Zjv",
+};
+
+namespace {
+std::string labelOf(std::string abbr, int chapter, const std::string& sign, int verse) {
+    if (abbr[0] >= '1' && abbr[0] <= '9') abbr.insert(1, " ");
+    return abbr + " " + std::to_string(chapter + 1) + (verse < 0 ? "" : sign + std::to_string(verse + 1));
+}
+}  // namespace
+
+std::string storedPlace(const Bible& b, const Place& p) {
+    const Place q = b.info().vulgate ? converted(p, false) : p;
+    return q.book < 0 || q.book >= 73 ? "" : labelOf(ABBREVIATIONS[q.book], q.chapter, ",", q.verse);
+}
+
+bool readStoredPlace(const Bible& b, const std::string& text, Place& p) {
+    const size_t space = text.rfind(' ');
+    if (space == std::string::npos) return false;
+    std::string abbr = text.substr(0, space);
+    abbr.erase(std::remove(abbr.begin(), abbr.end(), ' '), abbr.end());
+    Place q;
+    char more;
+    if (std::sscanf(text.c_str() + space, " %3d,%3d%c", &q.chapter, &q.verse, &more) != 2) return false;
+    --q.chapter, --q.verse;
+    for (q.book = 0; q.book < 73 && abbr != ABBREVIATIONS[q.book];) ++q.book;
+    if (b.info().vulgate) q = converted(q, true);
+    if (q.verse < 0 || !b.valid({q.book, q.chapter, 0})) return false;
+    p = q;
+    return true;
+}
+
+bool oneVerse(std::string_view file, const Place& place, bool fromVulgate, std::string& label, std::string& words) {
+    const TextInfo info = textInfo(file);
+    if (info.id.empty()) return false;
+    const Place p = fromVulgate == info.vulgate ? place : converted(place, info.vulgate);
+    int book = -1, chapter = -1, verse = -1;
+    bool found = false;
+    std::string abbr;
+    for (size_t at = 0, end; at < file.size() && (end = file.find('\n', at)) != std::string_view::npos; at = end + 1) {
+        const std::string_view line = file.substr(at, end - at);
+        if (line.empty()) return false;
+        if (line[0] == '#') {
+            if (++book > p.book) break;
+            abbr = line.substr(line.find('|') + 1);
+        } else if (book < p.book || line[0] == '!') {
+            continue;
+        } else if (line[0] == '=') {
+            if (++chapter > p.chapter) break;
+            verse = -1;
+        } else if (++verse <= p.verse) {  // the last one when there are fewer of them
+            words = line;
+            label = labelOf(abbr, chapter, info.sign, verse);
+            found = true;
+        }
+    }
+    return found;
+}
 
 Place placeIn(const Bible& b, Place p, bool fromVulgate) {
     if (fromVulgate != b.info().vulgate) p = converted(p, b.info().vulgate);
@@ -106,9 +169,7 @@ std::string_view Bible::verse(const Place& p) const {
 
 std::string label(const Bible& b, const Place& p, bool withVerse) {
     if (!b.valid(p)) return "";
-    std::string abbr = b.books()[p.book].abbr;
-    if (abbr[0] >= '1' && abbr[0] <= '9') abbr.insert(1, " ");
-    return abbr + " " + std::to_string(p.chapter + 1) + (withVerse ? b.info().sign + std::to_string(p.verse + 1) : "");
+    return labelOf(b.books()[p.book].abbr, p.chapter, b.info().sign, withVerse ? p.verse : -1);
 }
 
 }  // namespace biblia

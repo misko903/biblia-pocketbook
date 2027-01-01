@@ -30,11 +30,11 @@ public:
     void home();
     void previous() { turn(-1); }
     void next() { turn(1); }
-    void store();
-    void exit() { store(); }
+    bool store();  // false when it cannot be written
+    void exit() { store(); }  // too late to say anything
 
 private:
-    enum class Screen { Books, Chapters, Verses, Reading, Search, Marks, Settings, Texts, About, Broken };
+    enum class Screen { Books, Chapters, Verses, Reading, Search, Marks, Settings, Texts, Compare, About, Broken };
     enum class Window { None, Verse, Note };
     enum Align { LEFT, CENTER, RIGHT };
     struct Rect {
@@ -56,6 +56,7 @@ private:
     void button(const Rect& r, const std::string& label, std::function<void()> action, bool chosen = false, int size = 34, Icon icon = Icon::None);
     void header(const std::string& title, bool closes);
     void draw(bool full);
+    std::vector<std::string> wrapped(const std::string& s, int size, int w, bool bold) const;  // into lines
     std::string shortened(std::string s, int size, int width) const;
     void drawWindow();
     void drawBroken();
@@ -63,12 +64,14 @@ private:
     static std::string dir();  // of the stored state
     void turn(int direction);
     void loadStored();
+    bool save(bool written = true);  // stores, and says it once when that fails; after drawing
+    Place nearest(const Place& p) const { return placeIn(bible_, p, bible_.info().vulgate); }  // of a mark
     bool prepareMenu();  // true when the entry in the menu of the reader is new
 
     // reader.cpp
     void drawReading();
     void layout();
-    void go(const Place& p, bool marked);
+    void go(const Place& p, bool marked, int word = 0);
     void lookAt(const Place& p);  // from a list; the place of reading is kept
     void comeBack();              // to it
     void turnPage(int direction);
@@ -90,7 +93,8 @@ private:
     void chooseText();  // the first one to be read
     void changeText(const std::string& id);
     void drawTexts();
-    std::string stateFile() const;
+    void compare();  // the verse of the window
+    void drawCompare();
 
     // about.cpp
     void drawAbout();
@@ -135,6 +139,11 @@ private:
     Found found_;
     int scope_ = 0, listPage_ = 0, listPages_ = 1;
     int book_ = -1;              // its name was typed
+    struct Version { std::string id, title, label, words; };
+    std::vector<Version> versions_;  // of the compared verse
+    int version_ = 0;            // the first one on the page,
+    std::vector<int> versionPages_;  // and that of every page
+    bool warned_ = false;        // that the state cannot be written
     bool highlights_ = false;    // Marks shows them instead of the bookmarks
 };
 

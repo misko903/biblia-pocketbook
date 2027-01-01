@@ -46,3 +46,5 @@
 {"update_failed", "La mise à jour a échoué, la version actuelle reste. Réessayez plus tard."},
 {"about_source", "Code source et signalement d’erreurs :"},
 {"translation", "Traduction de la Bible"},
+{"compare", "Comparer les traductions"},
+{"save_failed", "Impossible d’enregistrer la position et les signets. Vérifiez que la liseuse a de la mémoire libre."},

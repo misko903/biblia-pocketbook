@@ -46,3 +46,5 @@
 {"update_failed", "A atualização falhou, mantém-se a versão atual. Tente novamente mais tarde."},
 {"about_source", "Código-fonte e comunicação de erros:"},
 {"translation", "Tradução da Bíblia"},
+{"compare", "Comparar traduções"},
+{"save_failed", "Não é possível guardar a posição e os marcadores. Verifique se o leitor tem memória livre."},

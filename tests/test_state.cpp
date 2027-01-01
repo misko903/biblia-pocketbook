@@ -25,3 +25,9 @@ TEST(marks_and_searches) {
     for (int i = 0; i < 20; ++i) s.remember(std::to_string(i)); EQ((int)s.searches.size(), 10); EQ(s.searches[0], "19");
 }
 TEST(whole_state_is_recognized) { bool ok = false; loadState(saveState(State(), bible()), bible(), &ok); CHECK(ok); }
+TEST(stored_places) {
+    Place p; for (const char* t : {"", " ", "Jn", "Jn 3", "Jn 3,0", "Jn 0,1", "Jn 3,16x", "Xx 1,1", "Jn 22,1", "Jn 3,-1"}) CHECK(!readStoredPlace(bible(), t, p));
+    CHECK(readStoredPlace(bible(), "1 Kor 13,4", p)); CHECK(p == (Place{52, 12, 3}));
+    for (int i = 0; i < 73; ++i) EQ(std::string(ABBREVIATIONS[i]), bible().books()[i].abbr);
+    State s; s.opened = s.away = true; s.word = 12; s.originWord = 7; s = loadState(saveState(s, bible()), bible()); EQ(s.word, 12); EQ(s.originWord, 7);
+}

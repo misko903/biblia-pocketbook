@@ -46,3 +46,5 @@
 {"update_failed", "Aktualizacja się nie powiodła, dotychczasowa wersja pozostaje. Spróbuj później."},
 {"about_source", "Kod źródłowy i zgłaszanie błędów:"},
 {"translation", "Przekład Biblii"},
+{"compare", "Porównaj przekłady"},
+{"save_failed", "Nie można zapisać miejsca i zakładek. Sprawdź, czy czytnik ma wolną pamięć."},

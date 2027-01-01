@@ -72,11 +72,22 @@ std::vector<Page> layoutChapter(const std::vector<std::string_view>& verses, con
     return set.take();
 }
 
-int pageOfVerse(const std::vector<Page>& pages, int verse) {
+int pageOfVerse(const std::vector<Page>& pages, int verse, int word) {
+    int found = 0;
     for (size_t i = 0; i < pages.size(); ++i)
-        for (const Piece& p : pages[i].pieces)
-            if (p.number && p.verse == verse) return static_cast<int>(i);
-    return 0;
+        for (const Piece& p : pages[i].pieces) {
+            if (p.verse != verse) continue;
+            found = static_cast<int>(i);  // the last page of the verse when it has fewer words
+            if (!p.number && word-- <= 0) return found;
+        }
+    return found;
+}
+
+int wordsBefore(const std::vector<Page>& pages, int page) {
+    int words = 0;
+    for (int i = 0; i < page; ++i)
+        for (const Piece& p : pages[i].pieces) words += !p.number && p.verse == pages[page].firstVerse;
+    return words;
 }
 
 }  // namespace biblia

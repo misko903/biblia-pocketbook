@@ -46,3 +46,5 @@
 {"update_failed", "Ažuriranje nije uspjelo, ostaje sadašnja verzija. Pokušajte ponovno kasnije."},
 {"about_source", "Izvorni kod i prijava pogrešaka:"},
 {"translation", "Prijevod Biblije"},
+{"compare", "Usporedi prijevode"},
+{"save_failed", "Mjesto i oznake ne mogu se spremiti. Provjerite ima li čitač slobodne memorije."},

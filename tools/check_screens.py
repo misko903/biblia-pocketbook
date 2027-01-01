@@ -10,6 +10,7 @@ SIZES = [(1072, 1448), (758, 1024), (1264, 1680), (600, 800), (1404, 1872)]
 LANGS = 'sk cs en de pl fr es it hu hr sl pt nl ro uk'.split()
 OUT = 'build/check'
 TEXTS = 'sk la en de fr es pl'.split()  # in the order of the list
+BOOKMARK, HIGHLIGHT, COMPARE = 'tap 536 575', 'tap 536 705', 'tap 536 835'
 JOHN, CHAPTER3, VERSE16 = 'tap 620 979', 'tap 452 180', 'tap 619 510'
 BOOKS, SEARCH, MARKS = 'tap 178 1400', 'tap 536 1400', 'tap 893 1400'
 MENU, FIELD, LARGER, SMALLER, UPDATE = 'tap 1030 50', 'tap 500 178', 'tap 902 265', 'tap 170 265', 'tap 300 1340'
@@ -177,41 +178,80 @@ def updating(_):
 
 
 def translations(_):
-    """Another translation opens at the same place and keeps bookmarks of its own; the way back is the same."""
-    r = Reader('translations', '{"place":"Ž 23,1","font":3,"bookmarks":["Jn 1,1"],"searches":["boh"]}')
+    """Another translation opens at the same place, with the same marks; the way back is the same."""
+    r = Reader('translations', '{"place":"Ž 23,1","font":3,"bookmarks":["Jn 1,1"],"highlights":["Ž 23,2","Ž 12,9"],"searches":["boh"]}')
     choose = lambda text: (MENU, 'tap 500 700', f'tap 500 {190 + 140 * TEXTS.index(text)}')
-    def stored(text): return json.load(open(f'{r.dir}/system/biblia/state-{text}.cfg', encoding='utf8'))
     r.run('shot sk', MENU, 'tap 500 700', 'shot list', 'back', 'back', *choose('en'), 'shot en', 'home')
-    r.expect('English', (stored('en')['place'], stored('en')['font'], stored('en').get('bookmarks', []), stored('en')['searches']), ('Ps 22:1', 3, [], ['boh']))
-    r.expect('Slovak', (r.state()['place'], r.state()['bookmarks']), ('Ž 23,1', ['Jn 1,1']))
+    s = r.state()
+    r.expect('English', (open(r.dir + '/system/biblia/text.cfg').read(), s['place'], s['font'], s['bookmarks'], s['highlights'], s['searches']), ('en\n', 'Ž 23,1', 3, ['Jn 1,1'], ['Ž 12,9', 'Ž 23,2'], ['boh']))
     r.run('shot en2', *choose('sk'), 'shot sk2', *choose('sk'), 'back', 'shot sk3', 'home')  # the one that is read stays
     r.same('en', 'en2')
     r.same('sk', 'sk2')
     r.same('sk', 'sk3')
-    r.expect('bookmarks', r.state()['bookmarks'], ['Jn 1,1'])
+    r.expect('marks', (r.state()['bookmarks'], r.state()['highlights']), (['Jn 1,1'], ['Ž 12,9', 'Ž 23,2']))
     for text in TEXTS[1:]:
+        before = len(r.state()['bookmarks'])
         r.run(*choose(text), 'shot ' + text, BOOKS, 'shot books-' + text, 'back', MENU, 'tap 780 1340', 'shot about-' + text, 'back', 'back', 'tap 450 1400', FIELD, 'type Jn 3,16',
-              'shot john-' + text, 'hold 500 600', 'tap 536 640', 'home')
-        r.expect(text, len(stored(text)['bookmarks']), 1)
+              'shot john-' + text, 'hold 500 600', BOOKMARK, 'home')
+        r.expect(text, (abs(len(r.state()['bookmarks']) - before), 'Jn 1,1' in r.state()['bookmarks']), (1, True))
     r.run(*choose('sk'), 'home')
     r.place('Jn 3,16')
-    # a new reader begins with the text in its language, the one who has been reading Slovak stays there
-    for lang, text in (('de', '-de'), ('cs', ''), ('uk', '-en'), ('hu', '-en')):
+    # a new reader begins with the text in its language, also the next time; the one who has been reading Slovak stays there
+    for lang, text in (('de', 'de'), ('cs', 'sk'), ('uk', 'en'), ('hu', 'en')):
         n = Reader('first-' + lang, SIM_LANG=lang)
-        n.run(JOHN, CHAPTER3, VERSE16, 'home')
-        n.expect('first text', os.path.exists(n.dir + f'/system/biblia/state{text}.cfg'), True)
+        n.run(JOHN, CHAPTER3, VERSE16, 'next', 'previous', 'shot a', 'home')  # without the sign of the chosen verse
+        n.run('shot b', 'home')
+        n.same('a', 'b')
+        n.expect('first text', open(n.dir + '/system/biblia/text.cfg').read(), text + '\n')
         r.bad += n.bad
     n = Reader('first-stays', '{"place":"Jn 3,16"}', SIM_LANG='de')
     n.run('next', 'home')
-    n.expect('files', sorted(f for f in os.listdir(n.dir + '/system/biblia') if f.startswith('state')), ['state.cfg', 'state.cfg.bak'])
+    n.expect('text', os.path.exists(n.dir + '/system/biblia/text.cfg'), False)
     r.bad += n.bad
+    return r.result()
+
+
+def comparing(_):
+    bad = []
+    for name, place in (('comparing', 'Jn 3,1'), ('comparing-long', 'Est 8,9')):
+        r = Reader(name, json.dumps({'place': place}))
+        r.run('shot page', 'hold 500 600', COMPARE, 'shot compare', *['next', 'shot next'] * 4, 'previous', 'back', 'shot page2', 'hold 500 600', COMPARE, 'tap 500 500', 'shot other', 'home')
+        r.same('page', 'page2')
+        r.expect('another text', os.path.exists(r.dir + '/system/biblia/text.cfg'), True)
+        r.expect('chapter', r.state()['place'].split(',')[0], place.split(',')[0])
+        bad += r.result()[1]
+    return 'comparing', bad
+
+
+def not_written(_):
+    """Says once that the state cannot be written, and ends nevertheless."""
+    r = Reader('not-written', '{"place":"Jn 3,1"}')
+    os.makedirs(r.file + '.tmp')  # in the way of the file
+    r.expect('closed', 'closed' in r.run('next', 'shot said', 'back', 'shot page', 'next', 'shot page2', 'home'), True)
+    r.same('said', 'page', False)
+    r.place('Jn 3,1')
+    os.rmdir(r.file + '.tmp')
+    r.run('next', 'shot fine', 'home')
+    r.expect('written', r.state()['place'] != 'Jn 3,1', True)
+    return r.result()
+
+
+def long_verse(_):
+    """A page in the middle of a verse is opened again."""
+    r = Reader('long-verse', '{"place":"Est 8,9","font":7,"spacing":2}', size=(600, 800))
+    r.run('shot a0', *sum((['next', f'shot a{i}', 'home'] for i in (1,)), []))
+    for i in range(1, 4):
+        r.run(f'shot b{i}', 'next', f'shot a{i + 1}', 'home')
+        r.same(f'a{i}', f'b{i}')
+        r.same(f'a{i}', f'a{i + 1}', False)
+    r.expect('in the middle of a verse', os.path.exists(r.file), True)
     return r.result()
 
 
 def marks(_):
     r = Reader('marks', '{"place":"Jn 3,1"}')
     r.run('next', 'shot page', 'hold 500 600', 'shot window', 'next', 'previous', 'shot window2', 'tap 536 1100', 'shot page2',
-          'hold 500 600', 'tap 536 640', 'hold 500 600', 'tap 536 770', 'shot marked', 'home')
+          'hold 500 600', BOOKMARK, 'hold 500 600', HIGHLIGHT, 'shot marked', 'home')
     r.same('page', 'page2')  # the finger that goes up after holding does not turn the page
     r.same('window', 'window2')
     r.same('page', 'marked', False)
@@ -290,7 +330,7 @@ def monkey(job):
 if __name__ == '__main__':
     sim.build()
     os.makedirs(OUT, exist_ok=True)
-    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, corners, updating, translations, marks, letters, turning, damaged)] + [(language, l) for l in LANGS]
+    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, corners, updating, translations, comparing, not_written, long_verse, marks, letters, turning, damaged)] + [(language, l) for l in LANGS]
     jobs += [(monkey, (s, i * 5 + k)) for i in range(2) for k, s in enumerate(SIZES)]
     jobs = [j for j in jobs if not sys.argv[1:] or j[0].__name__ in sys.argv[1:]]  # only some: check_screens.py marks
     with ThreadPoolExecutor(make.JOBS) as pool:

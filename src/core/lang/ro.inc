@@ -46,3 +46,5 @@
 {"update_failed", "Actualizarea nu a reuşit, rămâne versiunea actuală. Încercaţi din nou mai târziu."},
 {"about_source", "Cod sursă şi raportarea erorilor:"},
 {"translation", "Traducerea Bibliei"},
+{"compare", "Compară traducerile"},
+{"save_failed", "Locul şi semnele de carte nu pot fi salvate. Verificaţi dacă cititorul are memorie liberă."},

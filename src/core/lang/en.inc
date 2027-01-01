@@ -46,3 +46,5 @@
 {"update_failed", "The update failed, the present version stays. Try it again later."},
 {"about_source", "Source code and reports of errors:"},
 {"translation", "Bible translation"},
+{"compare", "Compare translations"},
+{"save_failed", "The place and bookmarks cannot be saved. Check that the reader has free memory."},

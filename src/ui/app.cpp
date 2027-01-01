@@ -32,7 +32,7 @@ void App::start() {
 
 // Bookmarks have to survive a damaged file: it is put aside and the one from the last good start is used.
 void App::loadStored() {
-    const std::string path = stateFile(), backup = path + ".bak";
+    const std::string path = dir() + "/state.cfg", backup = path + ".bak";
     if (fileExists(path)) {
         bool whole = false;
         if (readFile(path, stored_)) state_ = loadState(stored_, bible_, &whole);
@@ -57,12 +57,26 @@ void App::show() {
     confirmUpdate(pf::storage() + "/applications/biblia");
 }
 
-void App::store() {
-    if (screen_ == Screen::Broken) return;
+bool App::store() {
+    if (screen_ == Screen::Broken) return true;
     const std::string text = saveState(state_, bible_);
-    if (text == stored_) return;
-    if (writeFile(stateFile(), text)) stored_ = text;
-    else logLine("cannot write the state");
+    if (text == stored_) return true;
+    if (!writeFile(dir() + "/state.cfg", text)) {
+        logLine("cannot write the state");
+        return false;
+    }
+    stored_ = text;
+    return true;
+}
+
+bool App::save(bool written) {
+    if (store() && written) {
+        warned_ = false;
+        return true;
+    }
+    if (!warned_) say(T("save_failed"));
+    warned_ = true;
+    return false;
 }
 
 // The entry in the menu; view.json as it was before the first change stays as view.json.biblia.bak.
@@ -97,28 +111,37 @@ std::string App::shortened(std::string s, int size, int width) const {
     return s + "…";
 }
 
-int App::paragraph(int x, int y, int w, const std::string& s, int size, int maxLines, bool bold) {
+std::vector<std::string> App::wrapped(const std::string& s, int size, int w, bool bold) const {
+    std::vector<std::string> lines;
     std::string line;
-    int lines = 1;
     for (size_t from = 0; from < s.size();) {
         const size_t to = std::min(s.find(' ', from), s.size());
         const std::string word = s.substr(from, to - from), longer = line.empty() ? word : line + " " + word;
         if (!line.empty() && pf::textWidth(longer, u(size), bold) > w) {
-            if (lines++ == maxLines) {
-                while (!line.empty() && pf::textWidth(line + "…", u(size), bold) > w) line.resize(line.rfind(' ') == std::string::npos ? 0 : line.rfind(' '));
-                line += "…";
-                break;
-            }
-            text(x, y, line, size, LEFT, w, bold);
-            y += u(size * 4 / 3);
+            lines.push_back(line);
             line = word;
         } else {
             line = longer;
         }
         from = to + 1;
     }
-    text(x, y, line, size, LEFT, w, bold);
-    return y + u(size * 4 / 3);
+    lines.push_back(line);
+    return lines;
+}
+
+int App::paragraph(int x, int y, int w, const std::string& s, int size, int maxLines, bool bold) {
+    std::vector<std::string> lines = wrapped(s, size, w, bold);
+    if (static_cast<int>(lines.size()) > maxLines) {
+        lines.resize(maxLines);
+        std::string& line = lines.back();
+        while (!line.empty() && pf::textWidth(line + "…", u(size), bold) > w) line.resize(line.rfind(' ') == std::string::npos ? 0 : line.rfind(' '));
+        line += "…";
+    }
+    for (const std::string& line : lines) {
+        text(x, y, line, size, LEFT, w, bold);
+        y += u(size * 4 / 3);
+    }
+    return y;
 }
 
 void App::arrow(int x, int y, int direction, std::function<void()> action) {
@@ -144,7 +167,7 @@ void App::header(const std::string& title, bool closes) {
     } else {
         arrow(u(56), y, -1, [this] { back(); });
     }
-    if (screen_ != Screen::Settings && screen_ != Screen::About && screen_ != Screen::Texts) {
+    if (screen_ != Screen::Settings && screen_ != Screen::About && screen_ != Screen::Texts && screen_ != Screen::Compare) {
         drawIcon(Icon::Settings, w - u(56), y, u(56), 0, 255);
         buttons_.push_back({{w - u(120), 0, u(120), u(101)}, [this] { menu(); }});
     }
@@ -168,6 +191,7 @@ void App::draw(bool full) {
         case Screen::Marks: drawMarks(); break;
         case Screen::Settings: drawSettings(); break;
         case Screen::Texts: drawTexts(); break;
+        case Screen::Compare: drawCompare(); break;
         case Screen::About: drawAbout(); break;
         case Screen::Broken: drawBroken(); break;
     }
@@ -184,7 +208,7 @@ void App::drawWindow() {
     const int w = u(860), x = (pf::width() - w) / 2;
     buttons_.clear();  // nothing under the window can be tapped
     const auto close = [this] { window_ = Window::None; draw(false); };
-    const Rect r = {x, pf::height() / 2 - u(270), w, u(window_ == Window::Note ? 400 : 540)};
+    const Rect r = {x, pf::height() / 2 - u(window_ == Window::Note ? 270 : 335), w, u(window_ == Window::Note ? 400 : 670)};
     box({r.x - u(10), r.y - u(10), r.w + u(20), r.h + u(20)}, 38, 0);  // white around it, apart from the text
     box(r, 28, 5);
     if (window_ == Window::Note) {
@@ -208,9 +232,22 @@ void App::drawWindow() {
         text(b.x + u(100), b.y + b.h / 2, T(key), 36, LEFT, b.w - u(110));
         buttons_.push_back({b, std::move(action)});
     };
-    line(0, Icon::Bookmark, state_.bookmarked(p) ? "bookmark_remove" : "bookmark_add", [this, p, close] { state_.toggleBookmark(p); store(); close(); });
-    line(1, Icon::Marker, state_.highlights.count(p) ? "highlight_remove" : "highlight_add", [this, p, close] { state_.toggleHighlight(p); store(); close(); });
-    line(2, Icon::Close, "close", close);
+    // a mark of a verse that this translation does not have belongs to the nearest one
+    std::vector<Place> bookmarks, highlights;
+    for (const Place& m : state_.bookmarks) if (nearest(m) == p) bookmarks.push_back(m);
+    for (const Place& m : state_.highlights) if (nearest(m) == p) highlights.push_back(m);
+    line(0, Icon::Bookmark, bookmarks.empty() ? "bookmark_add" : "bookmark_remove", [this, p, close, bookmarks] {
+        for (const Place& m : bookmarks.empty() ? std::vector<Place>{p} : bookmarks) state_.toggleBookmark(m);
+        close();
+        save();
+    });
+    line(1, Icon::Marker, highlights.empty() ? "highlight_add" : "highlight_remove", [this, p, close, highlights] {
+        for (const Place& m : highlights.empty() ? std::vector<Place>{p} : highlights) state_.toggleHighlight(m);
+        close();
+        save();
+    });
+    line(2, Icon::Book, "compare", [this] { compare(); });
+    line(3, Icon::Close, "close", close);
 }
 
 void App::drawBroken() {
@@ -269,6 +306,12 @@ void App::open(Screen s) {
 void App::turn(int direction) {
     if (busy_ || window_ != Window::None) return;
     if (screen_ == Screen::Reading) return turnPage(direction);
+    if (screen_ == Screen::Compare) {
+        const auto at = std::find(versionPages_.begin(), versionPages_.end(), version_) - versionPages_.begin() + direction;
+        if (at < 0 || at >= static_cast<int>(versionPages_.size())) return;
+        version_ = versionPages_[at];
+        return draw(false);
+    }
     if (screen_ != Screen::Search && screen_ != Screen::Marks) return;
     const int to = listPage_ + direction;
     if (to < 0 || to >= listPages_) return;
@@ -292,6 +335,7 @@ void App::back() {
             return open(reading);
         case Screen::Settings: return open(settingsFrom_);
         case Screen::Texts: case Screen::About: return open(Screen::Settings);
+        case Screen::Compare: return open(Screen::Reading);
         case Screen::Reading:
             if (list_ == Screen::Reading) return home();
             screen_ = list_;  // to the same page of the list
@@ -302,14 +346,15 @@ void App::back() {
 }
 
 void App::menu() {
-    if (window_ != Window::None || screen_ == Screen::Broken || screen_ == Screen::Settings || screen_ == Screen::Texts || screen_ == Screen::About) return;
+    if (window_ != Window::None || screen_ == Screen::Broken || screen_ == Screen::Settings || screen_ == Screen::Texts || screen_ == Screen::Compare || screen_ == Screen::About) return;
     settingsFrom_ = screen_;
     open(Screen::Settings);
 }
 
 void App::home() {
     if (busy_) return;
-    store();
+    const bool known = warned_;
+    if (!save() && !known) return;  // ends when it is tapped again
     pf::close();
 }
 
