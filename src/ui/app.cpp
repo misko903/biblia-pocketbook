@@ -191,10 +191,10 @@ void App::header(const std::string& title, bool closes) {
 }
 
 void App::drawTab() {
-    const int middle = pf::width() / 2, h = u(23), half = u(22), thick = std::max(2, u(5));
+    const int middle = pf::width() / 2, h = u(23), half = u(22), thick = std::max(2, u(5)), grey = 170;
     const Rect r = {middle - u(75), 0, u(150), h};
-    box(r, 12, 0, 0);
-    fill({r.x, 0, r.w, h / 2}, 0);  // it hangs from the edge
+    box(r, 12, 0, grey);
+    fill({r.x, 0, r.w, h / 2}, grey);  // it hangs from the edge
     for (int i = -half; i <= half; ++i) pf::fill(middle + i, u(4) + (half - std::abs(i)) / 2, 1, thick, 255);
     buttons_.push_back({{r.x, 0, r.w, u(30)}, [] { pf::systemPanel(); }});
 }
