@@ -24,6 +24,10 @@ class Reader:
         self.name, self.bad, self.dir = name, [], f'{OUT}/{name}'
         shutil.rmtree(self.dir, ignore_errors=True)
         os.makedirs(self.dir + '/system/biblia')
+        # the hint about the panel has a check of its own
+        if not env.pop('hint', False):
+            state = state or '{}'
+            if re.match(r'\{\s*["}]', state): state = '{"panelShown":true' + (',' if '"' in state else '') + state[1:]
         if state is not None: open(self.file, 'w', encoding='utf8').write(state)
         self.size = env.pop('size', (1072, 1448))
         self.env = dict(env, SIM_STORAGE=self.dir)
@@ -199,8 +203,8 @@ def translations(_):
     r.place('Jn 3,16')
     # a new reader begins with the text in its language, also the next time; the one who has been reading Slovak stays there
     for lang, text in (('de', 'de'), ('cs', 'sk'), ('uk', 'en'), ('hu', 'en')):
-        n = Reader('first-' + lang, SIM_LANG=lang)
-        n.run(JOHN, CHAPTER3, VERSE16, 'next', 'previous', 'shot a', 'home')  # without the sign of the chosen verse
+        n = Reader('first-' + lang, SIM_LANG=lang, hint=True)
+        n.run('back', JOHN, CHAPTER3, VERSE16, 'next', 'previous', 'shot a', 'home')  # without the sign of the chosen verse
         n.run('shot b', 'home')
         n.same('a', 'b')
         n.expect('first text', open(n.dir + '/system/biblia/text.cfg').read(), text + '\n')
@@ -248,12 +252,31 @@ def bar(_):
 def system_panel(_):
     """Pulled down from the top or by a tap on the free part of the header; the buttons there and the pages stay as they are."""
     r = Reader('panel', '{"place":"Gn 20,5"}')
-    for what, steps, wanted in (('pulled', ['pull 536 10 400'], True), ('from a button', ['pull 200 50 300'], True), ('tap', ['tap 800 40'], True), ('home', [HOME, 'tap 800 40'], True),
+    for what, steps, wanted in (('pulled', ['pull 536 10 400'], True), ('from a button', ['pull 200 50 300'], True), ('tap', ['tap 800 40'], True), ('tab', ['tap 536 10'], True), ('home', [HOME, 'tap 800 40'], True),
                                 ('button', [BOOKS], False), ('down the page', ['pull 536 600 900'], False), ('window', ['hold 500 600', 'pull 536 10 400'], False), ('page', ['next', 'previous'], False)):
         r.expect(what, 'panel' in r.run('shot a', *steps, 'shot b', 'home'), wanted)
         if wanted and what != 'home': r.same('a', 'b')
         if wanted: r.place('Gn 20,5')
     return r.result()
+
+
+def panel_hint(lang):
+    """Said once at the start; any tap, a key or the pulling itself puts it away."""
+    bad = []
+    for i, size in enumerate(SIZES):
+        r = Reader(f'hint-{lang}-{i}', '{"place":"Gn 20,5"}' if (i + LANGS.index(lang)) % 2 else None, size=size, hint=True, SIM_LANG=lang)
+        r.run('shot hint', 'home')
+        bad += r.result()[1]
+    if lang == 'sk':
+        for i, (step, opens) in enumerate((('tap 500 900', False), ('tap 536 340', False), ('next', False), ('back', False), ('pull 536 10 400', True))):
+            r = Reader(f'hint-away-{i}', '{"place":"Gn 20,5"}', hint=True)
+            r.expect(step, 'panel' in r.run('shot hint', step, 'shot after', 'home'), opens)
+            r.run('shot again', 'home')
+            r.same('hint', 'after', False)
+            r.same('after', 'again')
+            r.place('Gn 20,5')
+            bad += r.result()[1]
+    return 'hint-' + lang, bad
 
 
 def first_of_day(_):
@@ -394,7 +417,7 @@ def monkey(job):
 if __name__ == '__main__':
     sim.build()
     os.makedirs(OUT, exist_ok=True)
-    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, corners, updating, translations, comparing, bar, system_panel, first_of_day, not_written, long_verse, marks, letters, turning, damaged)] + [(f, l) for f in (language, home_screen) for l in LANGS]
+    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, corners, updating, translations, comparing, bar, system_panel, first_of_day, not_written, long_verse, marks, letters, turning, damaged)] + [(f, l) for f in (language, home_screen, panel_hint) for l in LANGS]
     jobs += [(monkey, (s, i * 5 + k)) for i in range(2) for k, s in enumerate(SIZES)]
     jobs = [j for j in jobs if not sys.argv[1:] or j[0].__name__ in sys.argv[1:]]  # only some: check_screens.py marks
     with ThreadPoolExecutor(make.JOBS) as pool:

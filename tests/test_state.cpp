@@ -29,5 +29,5 @@ TEST(stored_places) {
     Place p; for (const char* t : {"", " ", "Jn", "Jn 3", "Jn 3,0", "Jn 0,1", "Jn 3,16x", "Xx 1,1", "Jn 22,1", "Jn 3,-1"}) CHECK(!readStoredPlace(bible(), t, p));
     CHECK(readStoredPlace(bible(), "1 Kor 13,4", p)); CHECK(p == (Place{52, 12, 3}));
     for (int i = 0; i < 73; ++i) EQ(std::string(ABBREVIATIONS[i]), bible().books()[i].abbr);
-    State s; s.opened = s.away = true; s.word = 12; s.originWord = 7; s = loadState(saveState(s, bible()), bible()); EQ(s.word, 12); EQ(s.originWord, 7);
+    State s; s.opened = s.away = true; s.word = 12; s.originWord = 7; CHECK(!s.panelShown); s.panelShown = true; s = loadState(saveState(s, bible()), bible()); CHECK(s.panelShown); EQ(s.word, 12); EQ(s.originWord, 7);
 }

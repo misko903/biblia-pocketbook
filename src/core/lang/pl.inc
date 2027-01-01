@@ -56,3 +56,4 @@
 {"continue", "Czytaj dalej"},
 {"start", "Zacznij czytać"},
 {"last_bookmark", "Ostatnia zakładka"},
+{"panel_hint", "Przesuń palcem od górnej krawędzi w dół. Otworzy się pasek czytnika ze światłem i Wi-Fi."},

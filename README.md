@@ -14,7 +14,7 @@ Celá Biblia v slovenčine a v ďalších šiestich jazykoch pre čítačky Pock
 - Záložky a zvýraznené verše: pri čítaní podržte prst na verši
 - Porovnanie verša vo všetkých prekladoch: to isté okno; ťuknutím na preklad v ňom čítate ďalej
 - Osem veľkostí písma, tri riadkovania, tmavý režim spolu s čítačkou (firmvér 6.8 a novší)
-- Systémová lišta čítačky nezaberá miesto: potiahnite prstom zhora nadol alebo ťuknite na voľné miesto v hlavičke
+- Systémová lišta čítačky nezaberá miesto: potiahnite prstom zhora nadol, ťuknite na čierne ouško so šípkou pri hornom okraji alebo na voľné miesto v hlavičke; aplikácia na to pri prvom spustení raz upozorní
 - Listovanie ťuknutím, potiahnutím alebo tlačidlami
 - Rozhranie: angličtina, čeština, francúzština, holandčina, chorvátčina, maďarčina, nemčina, poľština, portugalčina, rumunčina,
   slovenčina, slovinčina, španielčina, taliančina, ukrajinčina

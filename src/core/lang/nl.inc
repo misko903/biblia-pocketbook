@@ -56,3 +56,4 @@
 {"continue", "Verder lezen"},
 {"start", "Beginnen met lezen"},
 {"last_bookmark", "Laatste bladwijzer"},
+{"panel_hint", "Veeg vanaf de bovenrand omlaag. Het paneel van de e-reader opent, met de verlichting en wifi."},

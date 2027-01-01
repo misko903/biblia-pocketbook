@@ -32,6 +32,7 @@ void App::start() {
     if (day && state_.day != day) screen_ = Screen::Home;  // the first time today
     state_.day = day;
     if (prepareMenu()) window_ = Window::Note, note_ = T("menu_added");
+    else if (!state_.panelShown) window_ = Window::Panel, state_.panelShown = true;
 }
 
 // Bookmarks have to survive a damaged file: it is put aside and the one from the last good start is used.
@@ -164,7 +165,8 @@ void App::button(const Rect& r, const std::string& label, std::function<void()> 
 
 // Left the cross that ends the application or the arrow back.
 void App::header(const std::string& title, bool closes) {
-    const int w = pf::width(), y = u(52);
+    const int w = pf::width(), y = u(57);
+    drawTab();
     if (closes) {
         drawIcon(Icon::Close, u(56), y, u(46), 0, 255);
         buttons_.push_back({{0, 0, u(120), u(101)}, [this] { home(); }});
@@ -173,13 +175,35 @@ void App::header(const std::string& title, bool closes) {
     }
     text(w / 2, y, title, 38, CENTER, w - u(440), true);
     pf::fill(0, u(101), w, std::max(1, u(2)), 0);
-    pf::fill(w / 2 - u(40), u(5), u(80), std::max(2, u(5)), 120);  // the panel of the reader can be pulled down here
+}
+
+void App::drawTab() {
+    const int middle = pf::width() / 2, h = u(23), half = u(22), thick = std::max(2, u(5));
+    const Rect r = {middle - u(75), 0, u(150), h};
+    box(r, 12, 0, 0);
+    fill({r.x, 0, r.w, h / 2}, 0);  // it hangs from the edge
+    for (int i = -half; i <= half; ++i) pf::fill(middle + i, u(4) + (half - std::abs(i)) / 2, 1, thick, 255);
+    buttons_.push_back({{r.x, 0, r.w, u(30)}, [] { pf::systemPanel(); }});
+}
+
+void App::drawPanelHint() {
+    const int w = u(860), x = (pf::width() - w) / 2, y = u(132), middle = pf::width() / 2, tip = u(24), line = u(50);
+    const std::vector<std::string> lines = wrapped(T("panel_hint"), 36, w - u(100), false);
+    const Rect r = {x, y, w, u(190) + line * static_cast<int>(lines.size())};
+    box({r.x - u(10), r.y - u(10), r.w + u(20), r.h + u(20)}, 38, 0);  // white around it, apart from the text
+    box(r, 28, 0, 0);
+    for (int i = 0; i < tip; ++i) pf::fill(middle - i, y - tip + i, 2 * i + 1, 1, 0);  // points to the tab
+    for (size_t i = 0; i < lines.size(); ++i) text(middle, y + u(62) + line * static_cast<int>(i), lines[i], 36, CENTER, w - u(100), false, 255);
+    const Rect b = {middle - u(170), r.y + r.h - u(120), u(340), u(80)};
+    box(b, 40, 0, 255, 0, 0);
+    text(middle, b.y + b.h / 2, T("close"), 34, CENTER, b.w - u(40), true);
+    buttons_.push_back({b, [this] { back(); }});
 }
 
 int App::pill(int x, const std::string& label, int maxWidth, std::function<void()> action) {
     const int w = std::min(maxWidth, pf::textWidth(label, u(36), true) + u(56));
-    box({x, u(14), w, u(74)}, 37, 3);
-    text(x + w / 2, u(51), label, 36, CENTER, w - u(40), true);
+    box({x, u(28), w, u(64)}, 32, 3);
+    text(x + w / 2, u(59), label, 36, CENTER, w - u(40), true);
     buttons_.push_back({{x, 0, w, u(101)}, std::move(action)});
     return x + w;
 }
@@ -248,6 +272,7 @@ void App::draw(bool full) {
 void App::drawWindow() {
     const int w = u(860), x = (pf::width() - w) / 2;
     buttons_.clear();  // nothing under the window can be tapped
+    if (window_ == Window::Panel) return drawPanelHint();
     const auto close = [this] { window_ = Window::None; draw(false); };
     const Rect r = {x, pf::height() / 2 - u(window_ == Window::Note ? 270 : 335), w, u(window_ == Window::Note ? 400 : 670)};
     box({r.x - u(10), r.y - u(10), r.w + u(20), r.h + u(20)}, 38, 0);  // white around it, apart from the text
@@ -326,7 +351,9 @@ void App::tap(int x, int y) {
         return;
     }
     if (from < 0) return;  // it went down on the keyboard or on something else over the application
-    if (window_ == Window::None && pressedY_ < top() && y - pressedY_ > pf::height() / 20 && y - pressedY_ > std::abs(x - from)) return pf::systemPanel();
+    const bool pulled = pressedY_ < top() && y - pressedY_ > pf::height() / 20 && y - pressedY_ > std::abs(x - from);
+    if (pulled && window_ == Window::Panel) back();  // just as it says
+    if (pulled && window_ == Window::None) return pf::systemPanel();
     if (window_ == Window::None && std::abs(x - from) > pf::width() / 8) return turn(x < from ? 1 : -1);
     for (size_t i = 0; i < buttons_.size(); ++i)
         if (buttons_[i].r.has(x, y)) {
@@ -351,6 +378,7 @@ void App::open(Screen s) {
 }
 
 void App::turn(int direction) {
+    if (window_ == Window::Panel) return back();
     if (busy_ || window_ != Window::None) return;
     if (screen_ == Screen::Reading) return turnPage(direction);
     if (screen_ == Screen::Compare) {

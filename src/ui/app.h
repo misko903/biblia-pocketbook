@@ -36,7 +36,7 @@ public:
 
 private:
     enum class Screen { Home, Books, Chapters, Verses, Reading, Search, Marks, Settings, Texts, Compare, About, Broken };
-    enum class Window { None, Verse, Note };
+    enum class Window { None, Verse, Note, Panel };
     enum Align { LEFT, CENTER, RIGHT };
     struct Rect {
         int x = 0, y = 0, w = 0, h = 0;
@@ -63,6 +63,8 @@ private:
     std::vector<std::string> wrapped(const std::string& s, int size, int w, bool bold) const;  // into lines
     std::string shortened(std::string s, int size, int width) const;
     void drawWindow();
+    void drawTab();        // at the upper edge: the panel of the reader can be pulled down here
+    void drawPanelHint();  // says it once
     void drawBroken();
     void open(Screen s);
     static std::string dir();  // of the stored state

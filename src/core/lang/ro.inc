@@ -56,3 +56,4 @@
 {"continue", "Continuă lectura"},
 {"start", "Începe lectura"},
 {"last_bookmark", "Ultimul semn de carte"},
+{"panel_hint", "Trageţi cu degetul de la marginea de sus în jos. Se deschide panoul cititorului, cu lumina şi Wi-Fi."},

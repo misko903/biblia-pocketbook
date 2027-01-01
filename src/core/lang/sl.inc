@@ -56,3 +56,4 @@
 {"continue", "Nadaljuj branje"},
 {"start", "Začni brati"},
 {"last_bookmark", "Zadnji zaznamek"},
+{"panel_hint", "Povlecite s prstom od zgornjega roba navzdol. Odpre se vrstica bralnika z osvetlitvijo in omrežjem Wi-Fi."},

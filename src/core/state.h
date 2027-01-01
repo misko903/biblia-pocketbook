@@ -14,6 +14,7 @@ struct State {
     int originWord = 0;
     bool away = false;    // when this is set
     int day = 0;  // when it was used the last time, see pf::now
+    bool panelShown = false;  // it was said how the panel of the reader opens
     int fontSize = 3, spacing = 1;
     std::vector<Place> bookmarks;  // the newest one first
     std::set<Place> highlights;

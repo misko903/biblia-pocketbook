@@ -56,3 +56,4 @@
 {"continue", "Continuer la lecture"},
 {"start", "Commencer la lecture"},
 {"last_bookmark", "Dernier signet"},
+{"panel_hint", "Faites glisser le doigt du bord supérieur vers le bas. Le panneau de la liseuse s’ouvre, avec l’éclairage et le Wi-Fi."},

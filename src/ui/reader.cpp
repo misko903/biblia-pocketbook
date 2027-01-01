@@ -126,7 +126,7 @@ void App::drawReading() {
         else pf::text(left + k.x, top() + k.y, k.text, size, 0);
         if (k.verse == marked_) pf::fill(u(26), top() + k.y - line / 2, u(8), line, 0);
     }
-    text(w - left, u(52), std::to_string(page_ + 1) + "/" + std::to_string(pages_.size()), 28, RIGHT, u(150));
+    text(w - left, u(57), std::to_string(page_ + 1) + "/" + std::to_string(pages_.size()), 28, RIGHT, u(150));
 }
 
 }  // namespace biblia

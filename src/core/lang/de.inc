@@ -56,3 +56,4 @@
 {"continue", "Weiterlesen"},
 {"start", "Mit dem Lesen beginnen"},
 {"last_bookmark", "Letztes Lesezeichen"},
+{"panel_hint", "Wischen Sie vom oberen Rand nach unten. Es öffnet sich die Leiste des Readers mit Licht und WLAN."},

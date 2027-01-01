@@ -56,3 +56,4 @@
 {"continue", "Continuar a ler"},
 {"start", "Começar a ler"},
 {"last_bookmark", "Último marcador"},
+{"panel_hint", "Deslize o dedo da margem superior para baixo. Abre-se o painel do leitor, com a luz e o Wi-Fi."},
