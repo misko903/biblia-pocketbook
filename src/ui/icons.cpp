@@ -20,6 +20,7 @@ const char* path(Icon icon) {
         case Icon::Bookmark: return "M25 11 L75 11 L75 89 L50 68 L25 89 Z";
         case Icon::Marker: return "M13 87 L18 66 L68 16 L84 32 L34 82 Z M57 27 L73 43";
         case Icon::Settings: return "M10 30 L50 30 M76 30 L90 30 O63 30 13 M10 70 L24 70 M50 70 L90 70 O37 70 13";
+        case Icon::Update: return "M84 38 Q74 14 50 14 Q16 16 14 50 Q16 84 50 86 Q78 84 86 58 M86 14 L86 39 L61 39";
         case Icon::Back: return "M64 14 L28 50 L64 86";
         case Icon::Next: return "M36 14 L72 50 L36 86";
         case Icon::Close: return "M20 20 L80 80 M80 20 L20 80";
@@ -98,28 +99,26 @@ void drawIcon(Icon icon, int x, int y, int size, int grey, int background) {
 
 void drawBox(int x, int y, int w, int h, int r, int t, int line, int inside, int outside) {
     r = std::max(0, std::min(r, std::min(w, h) / 2));
-    pf::fill(x + r, y, w - 2 * r, h, inside);
-    pf::fill(x, y + r, r, h - 2 * r, inside);
-    pf::fill(x + w - r, y + r, r, h - 2 * r, inside);
+    pf::fill(x, y, w, h, t > 0 ? line : inside);
     if (t > 0) {
-        pf::fill(x + r, y, w - 2 * r, t, line);
-        pf::fill(x + r, y + h - t, w - 2 * r, t, line);
-        pf::fill(x, y + r, t, h - 2 * r, line);
-        pf::fill(x + w - t, y + r, t, h - 2 * r, line);
+        pf::fill(x + t, y + r, w - 2 * t, h - 2 * r, inside);
+        pf::fill(x + r, y + t, w - 2 * r, h - 2 * t, inside);
     }
-    if (!r) return;
-    static std::map<std::tuple<int, int, int, int, int>, std::vector<unsigned char>> drawn;
-    for (int c = 0; c < 4; ++c) {
-        std::vector<unsigned char>& corner = drawn[std::make_tuple(r, t, line, inside, outside * 4 + c)];
-        if (corner.empty())
-            for (int j = 0; j < r; ++j)
-                for (int i = 0; i < r; ++i) {
-                    const double d = std::hypot((c & 1 ? i : r - 1 - i) + 0.5, (c & 2 ? j : r - 1 - j) + 0.5);
-                    const double in = share(r - t - d + 0.5), box = share(r - d + 0.5);
-                    const double colour = t > 0 ? line + (inside - line) * in : inside;
-                    corner.push_back(static_cast<unsigned char>(outside + (colour - outside) * box + 0.5));
-                }
-        pf::image(c & 1 ? x + w - r : x, c & 2 ? y + h - r : y, r, r, corner);
+    // the corners by the same filling as the straight lines, in pieces of one grey: then they look alike on the reader
+    for (int j = 0; j < r; ++j) {
+        const auto grey = [&](int i) {  // from the outer corner
+            const double d = std::hypot(r - i - 0.5, r - j - 0.5), in = share(r - t - d + 0.5), box = share(r - d + 0.5);
+            const double colour = t > 0 ? line + (inside - line) * in : inside;
+            return static_cast<int>(outside + (colour - outside) * box + 0.5) / 17 * 17;  // the display has 16 greys
+        };
+        for (int i = 0, from = 0; i < r; from = i) {
+            const int g = grey(i);
+            while (i < r && grey(i) == g) ++i;
+            for (int row : {y + j, y + h - 1 - j}) {
+                pf::fill(x + from, row, i - from, 1, g);
+                pf::fill(x + w - i, row, i - from, 1, g);
+            }
+        }
     }
 }
 

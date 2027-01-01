@@ -101,7 +101,9 @@ void text(int x, int y, const std::string& s, int size, int grey, bool bold) {
     DrawTextRect(x, y - size, w + size, 2 * size, s.c_str(), ALIGN_LEFT | VALIGN_MIDDLE);
 }
 void image(int x, int y, int w, int h, const std::vector<unsigned char>& greys) {
-    static std::vector<unsigned char> memory;
+    // a memory of its own for every picture, that stays: what the firmware does with it later is not known
+    static std::map<const unsigned char*, std::vector<unsigned char>> bitmaps;
+    std::vector<unsigned char>& memory = bitmaps[greys.data()];
     memory.resize(sizeof(ibitmap) + greys.size());
     ibitmap* b = reinterpret_cast<ibitmap*>(memory.data());
     b->width = b->scanline = static_cast<unsigned short>(w);

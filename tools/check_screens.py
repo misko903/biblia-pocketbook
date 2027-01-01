@@ -1,16 +1,17 @@
 """Goes through the screens on several displays and in all languages, also by random taps, and compares what is stored.
 Fails when a text is out of the display or over another one, when something drawn was not shown or the program fell."""
-import json, os, random, shutil, sys
+import hashlib, json, os, random, re, shutil, subprocess, sys, zipfile
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make, sim
+from PIL import Image, ImageDraw
 
 SIZES = [(1072, 1448), (758, 1024), (1264, 1680), (600, 800), (1404, 1872)]
 LANGS = 'sk cs en de pl fr es it'.split()
 OUT = 'build/check'
 JOHN, CHAPTER3, VERSE16 = 'tap 620 979', 'tap 452 180', 'tap 619 510'
 BOOKS, SEARCH, MARKS = 'tap 178 1400', 'tap 536 1400', 'tap 893 1400'
-MENU, FIELD, LARGER, SMALLER = 'tap 1030 50', 'tap 500 178', 'tap 902 265', 'tap 170 265'
+MENU, FIELD, LARGER, SMALLER, UPDATE = 'tap 1030 50', 'tap 500 178', 'tap 902 265', 'tap 170 265', 'tap 300 1340'
 VIEW = '{"applications":{},"view":{"groups":[{"title":"@General","apps":["PB_Calc"]}]}}'
 
 
@@ -43,7 +44,7 @@ class Reader:
         # the library of the reader takes files with these endings for books, but does not look into system
         for folder, _, files in os.walk(self.dir):
             if 'system' in os.path.relpath(folder, self.dir).split(os.sep): continue
-            self.bad += [f'looks like a book: {f}' for f in files if not f.endswith('.png')]
+            self.bad += [f'looks like a book: {f}' for f in files if re.search(r'\.(txt|html?|rtf|pdf|epub|fb2|docx?|md|zip|tar|cb[rz]|mobi|prc|djvu?|chm)$', f, re.I)]
         return self.name, self.bad
 
 
@@ -120,6 +121,60 @@ def recovery(_):
     return r.result()
 
 
+def corners(_):
+    """Every button is closed also when the display shows only its darkest points: from its middle there is no way out."""
+    r = Reader('corners', '{"place":"Jn 3,16"}')
+    r.run(BOOKS, 'shot books', 'back', 'hold 500 600', 'shot window', 'back', SEARCH, 'shot search', 'back', MENU, 'shot settings', 'home')
+    for shot, x, y in (('books', 70, 175), ('window', 536, 490), ('search', 800, 150), ('settings', 100, 300), ('settings', 90, 1330)):
+        im = Image.open(f'{r.dir}/{shot}.png').point(lambda g: 0 if g < 64 else 255)
+        ImageDraw.floodfill(im, (x, y), 128)
+        r.expect(f'{shot} {x} {y} is open', im.getpixel((3, 700)) == 128 or im.getpixel((536, 110)) == 128, False)
+    return r.result()
+
+
+def updating(_):
+    """The whole way of an update, with a folder in the place of the internet, and the return of the previous version."""
+    r = Reader('updating', '{"place":"Jn 3,16","bookmarks":["Jn 1,1"]}')
+    own, net = r.dir + '/applications/biblia', 'build/check-net'  # not in the storage
+    os.makedirs(own)
+    os.makedirs(net, exist_ok=True)
+    def put(name, text): open(f'{own}/{name}', 'w', newline='\n').write(text)
+    def get(name): return open(f'{own}/{name}').read() if os.path.exists(f'{own}/{name}') else None
+    def release(version, damaged=False):
+        with zipfile.ZipFile(net + '/biblia-pocketbook.zip', 'w') as z:
+            for f in ('biblia', 'biblia-allwinner', 'biblia-rk3566'): z.writestr('applications/biblia/' + f, 'new ' + f)
+        digest = hashlib.sha256(open(net + '/biblia-pocketbook.zip', 'rb').read()).hexdigest()
+        url = f'https://github.com/misko903/biblia-pocketbook/releases/download/v{version}/biblia-pocketbook.zip'
+        json.dump([{'tag_name': 'v' + version, 'assets': [{'name': 'biblia-pocketbook.zip', 'browser_download_url': url,
+                   'digest': 'sha256:' + ('0' * 64 if damaged else digest)}]}], open(net + '/releases', 'w'))
+    def old():
+        for f in ('biblia', 'biblia-allwinner', 'biblia-rk3566'): put(f, 'old ' + f)
+    old()
+    r.env['SIM_NET'] = net
+    install = 'tap 740 810'
+    release('1.2.3')
+    r.run(MENU, UPDATE, 'shot newest', install, 'back', 'home')
+    r.expect('the same version', get('biblia'), 'old biblia')
+    release('1.10.0', damaged=True)
+    r.run(MENU, UPDATE, 'shot found', install, 'shot failed', 'back', 'home')
+    r.expect('damaged', (get('biblia'), get('biblia.old')), ('old biblia', None))
+    release('1.10.0')
+    r.expect('closed', 'closed' in r.run(MENU, UPDATE, 'tap 330 810', UPDATE, install, 'shot done', install), True)
+    r.expect('installed', (get('biblia'), get('biblia.old'), get('update.pending')), ('new biblia', 'old biblia', ''))
+    r.expect('bookmarks', r.state()['bookmarks'], ['Jn 1,1'])
+    r.run('home')  # the new one starts well
+    r.expect('confirmed', (get('biblia.old'), get('biblia-rk3566.old'), get('update.pending')), (None, None, None))
+    # a new version that does not start: the second start returns the previous one
+    old()
+    r.run(MENU, UPDATE, install, install)
+    launcher = open('assets/biblia.app', encoding='utf8').read().replace('/mnt/ext1/applications/biblia\n', os.path.abspath(own).replace('\\', '/') + '\n').replace('exec ', 'exit 0 # ')
+    for wanted in (('new biblia', 'old biblia'), ('old biblia', None)):
+        subprocess.run([shutil.which('sh') or 'sh', '-s'], input=launcher.encode(), check=True)
+        r.expect('after a start', (get('biblia'), get('biblia.old')), wanted)
+    r.expect('left over', sorted(f for f in os.listdir(own) + os.listdir(r.dir + '/system/biblia') if 'update' in f or '.old' in f or '.new' in f), [])
+    return r.result()
+
+
 def marks(_):
     r = Reader('marks', '{"place":"Jn 3,1"}')
     r.run('next', 'shot page', 'hold 500 600', 'shot window', 'next', 'previous', 'shot window2', 'tap 536 1100', 'shot page2',
@@ -175,7 +230,7 @@ def language(lang):
     open(view, 'w').write(VIEW)
     r.run('shot note', 'back', 'shot books', 'tap 90 210', 'tap 100 180', 'shot verses', 'tap 536 175', 'shot reading', 'hold 500 500', 'shot window', 'back',
           SEARCH, FIELD, 'type boh', 'shot found', FIELD, 'type xqzw', 'shot none', FIELD, 'type Jn 99', 'shot no-place', 'back', MARKS, 'shot bookmarks', 'tap 780 170',
-          'shot highlights', MENU, 'shot settings', 'tap 536 1340', 'shot about', 'back', 'back', 'home')
+          'shot highlights', MENU, 'shot settings', UPDATE, 'shot offline', 'back', 'tap 780 1340', 'shot about', 'back', 'back', 'home')
     r.expect('menu', json.load(open(view, encoding='utf8'))['view']['groups'][0]['apps'], ['PB_Calc', 'U_biblia'])
     r.expect('backup', open(view + '.biblia.bak').read(), VIEW)
     r.run('shot second')  # nothing said the second time
@@ -201,7 +256,7 @@ def monkey(job):
 if __name__ == '__main__':
     sim.build()
     os.makedirs(OUT, exist_ok=True)
-    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, marks, letters, turning, damaged)] + [(language, l) for l in LANGS]
+    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, corners, updating, marks, letters, turning, damaged)] + [(language, l) for l in LANGS]
     jobs += [(monkey, (s, i * 5 + k)) for i in range(2) for k, s in enumerate(SIZES)]
     with ThreadPoolExecutor(make.JOBS) as pool:
         results = list(pool.map(lambda j: j[0](j[1]), jobs))

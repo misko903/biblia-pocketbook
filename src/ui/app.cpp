@@ -6,14 +6,15 @@
 #include "desktop.h"
 #include "files.h"
 #include "i18n.h"
+#include "update.h"
 
 namespace biblia {
 
 namespace {
-std::string dir() { return pf::storage() + "/system/biblia"; }
-std::string stateFile() { return dir() + "/state.cfg"; }
 const int FULL_EVERY = 6;  // updates of the display, against ghosts of the old pages
 }
+
+std::string App::dir() { return pf::storage() + "/system/biblia"; }
 
 void App::start() {
     setLang(pf::language());
@@ -26,12 +27,12 @@ void App::start() {
     }
     loadStored();
     if (state_.opened) go(state_.place, false);
-    if (prepareMenu()) window_ = Window::Note;
+    if (prepareMenu()) window_ = Window::Note, note_ = T("menu_added");
 }
 
 // Bookmarks have to survive a damaged file: it is put aside and the one from the last good start is used.
 void App::loadStored() {
-    const std::string path = stateFile(), backup = path + ".bak";
+    const std::string path = dir() + "/state.cfg", backup = path + ".bak";
     if (fileExists(path)) {
         bool whole = false;
         if (readFile(path, stored_)) state_ = loadState(stored_, bible_, &whole);
@@ -48,11 +49,18 @@ void App::loadStored() {
     if (readFile(backup, old)) state_ = loadState(old, bible_);
 }
 
+void App::show() {
+    draw(true);
+    if (confirmed_ || screen_ == Screen::Broken) return;
+    confirmed_ = true;
+    confirmUpdate(pf::storage() + "/applications/biblia");
+}
+
 void App::store() {
     if (screen_ == Screen::Broken) return;
     const std::string text = saveState(state_, bible_);
     if (text == stored_) return;
-    if (writeFile(stateFile(), text)) stored_ = text;
+    if (writeFile(dir() + "/state.cfg", text)) stored_ = text;
     else logLine("cannot write the state");
 }
 
@@ -118,7 +126,7 @@ void App::arrow(int x, int y, int direction, std::function<void()> action) {
 }
 
 void App::button(const Rect& r, const std::string& label, std::function<void()> action, bool chosen, int size, Icon icon) {
-    box(r, 16, chosen ? 0 : 2, chosen ? 0 : 255, 90);
+    box(r, 16, chosen ? 0 : 3, chosen ? 0 : 255);
     const int grey = chosen ? 255 : 0, side = icon == Icon::None ? 0 : u(size * 5 / 4), gap = side ? u(18) : 0, room = r.w - u(24) - side - gap;
     const int w = std::min(room, pf::textWidth(label, u(size), chosen)), left = r.x + (r.w - w - side - gap) / 2, middle = r.y + r.h / 2;
     drawIcon(icon, left + side / 2, middle, side, grey, 255 - grey);
@@ -174,12 +182,19 @@ void App::drawWindow() {
     const int w = u(860), x = (pf::width() - w) / 2;
     buttons_.clear();  // nothing under the window can be tapped
     const auto close = [this] { window_ = Window::None; draw(false); };
-    const Rect r = {x, pf::height() / 2 - u(270), w, u(window_ == Window::Note ? 360 : 540)};
+    const Rect r = {x, pf::height() / 2 - u(270), w, u(window_ == Window::Note ? 400 : 540)};
     box({r.x - u(10), r.y - u(10), r.w + u(20), r.h + u(20)}, 38, 0);  // white around it, apart from the text
     box(r, 28, 5);
     if (window_ == Window::Note) {
-        paragraph(x + u(50), r.y + u(80), w - u(100), T("menu_added"), 36);
-        button({x + u(50), r.y + r.h - u(130), w - u(100), u(90)}, T("close"), close);
+        paragraph(x + u(50), r.y + u(80), w - u(100), note_, 36);
+        const Rect b = {x + u(50), r.y + r.h - u(130), w - u(100), u(90)};
+        if (busy_) return;  // nothing to choose yet
+        if (!noteAction_) return button(b, T("close"), close);
+        button({b.x, b.y, b.w / 2 - u(10), b.h}, T("close"), close);
+        button({b.x + b.w / 2 + u(10), b.y, b.w - b.w / 2 - u(10), b.h}, T(noteAction_), [this] {
+            const auto run = noteRun_;  // it changes the window
+            run();
+        }, true);
         return;
     }
     const Place p = {state_.place.book, state_.place.chapter, window_verse_};
@@ -196,23 +211,6 @@ void App::drawWindow() {
     line(2, Icon::Close, "close", close);
 }
 
-void App::drawAbout() {
-    header(T("about"), false);
-    const int x = u(60), w = pf::width() - 2 * x;
-    int y = u(170);
-    drawIcon(Icon::Book, x + u(40), y, u(80), 0, 255);
-    text(x + u(104), y, std::string(T("title")) + " " + pf::version(), 44, LEFT, w - u(104), true);
-    y = paragraph(x, y + u(80), w, T("about_app"), 32) + u(30);
-    text(x, y, T("about_text"), 36, LEFT, w, true);
-    y = paragraph(x, y + u(60), w, T("about_translation"), 32) + u(10);
-    y = paragraph(x, y, w, std::string(T("about_rights")) + " Spolok svätého Vojtecha, Trnava", 32) + u(10);
-    y = paragraph(x, y, w, std::string(T("about_edition")) + " Peter Michalík, Zdenko Podobný, Viliam Púčik (spell.linux.sk/biblia-sk)", 32) + u(30);
-    paragraph(x, y, w,
-              "“Spolok Svätého Vojtecha, Trnava is owner of the publishing rights for texts of old testament and new testament in "
-              "Slovak catholic translation. We grant permission for using this texts of Bible in computer viewing programms, "
-              "internet online bibles and mobile devices, and publishing this installation files on the internet.”", 28);
-}
-
 void App::drawBroken() {
     header(T("title"), true);
     paragraph(u(60), u(200), pf::width() - u(120), T("text_missing"), 38);
@@ -226,7 +224,7 @@ void App::press(int x, int) {
 }
 
 void App::hold(int x, int y) {
-    if (held_ || screen_ != Screen::Reading || window_ != Window::None) return;
+    if (busy_ || held_ || screen_ != Screen::Reading || window_ != Window::None) return;
     if (y < top() || y >= bottom()) return;
     held_ = true;  // the finger going up belongs to this
     const int verse = verseAt(x, y);
@@ -239,6 +237,7 @@ void App::hold(int x, int y) {
 void App::tap(int x, int y) {
     const int from = pressedX_;
     pressedX_ = -1;
+    if (busy_) return;
     if (held_) {
         held_ = false;
         return;
@@ -266,7 +265,7 @@ void App::open(Screen s) {
 }
 
 void App::turn(int direction) {
-    if (window_ != Window::None) return;
+    if (busy_ || window_ != Window::None) return;
     if (screen_ == Screen::Reading) return turnPage(direction);
     if (screen_ != Screen::Search && screen_ != Screen::Marks) return;
     const int to = listPage_ + direction;
@@ -276,6 +275,7 @@ void App::turn(int direction) {
 }
 
 void App::back() {
+    if (busy_) return;
     if (window_ != Window::None) {
         window_ = Window::None;
         return draw(false);
@@ -306,6 +306,7 @@ void App::menu() {
 }
 
 void App::home() {
+    if (busy_) return;
     store();
     pf::close();
 }

@@ -159,7 +159,9 @@ void App::drawSettings() {
     const char* const names[] = {"spacing0", "spacing1", "spacing2"};
     for (int i = 0; i < State::SPACINGS; ++i)
         button({left + i * (w + u(12)) / 3, u(440), (w + u(12)) / 3 - u(12), u(96)}, T(names[i]), [change, this, i] { change(state_.spacing, i, State::SPACINGS); }, i == state_.spacing, 32);
-    button({left, pf::height() - u(150), w, u(100)}, T("about"), [this] { open(Screen::About); }, false, 34, Icon::Info);
+    const int half = w / 2 - u(8);
+    button({left, pf::height() - u(150), half, u(100)}, T("update"), [this] { lookForUpdate(); }, false, 34, Icon::Update);
+    button({left + w - half, pf::height() - u(150), half, u(100)}, T("about"), [this] { open(Screen::About); }, false, 34, Icon::Info);
     // a sample, as it will look
     const int size = fontSize(), line = lineHeight(), end = pf::height() - u(190);
     std::vector<std::string_view> sample = {bible_.verse({0, 0, 0}), bible_.verse({0, 0, 1})};

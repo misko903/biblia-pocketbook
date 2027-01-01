@@ -7,6 +7,7 @@
 #include <sstream>
 
 #include "app.h"
+#include "files.h"
 #include "platform.h"
 
 namespace {
@@ -40,6 +41,14 @@ void image(int x, int y, int w, int h, const std::vector<unsigned char>& greys) 
 }
 void update(int x, int y, int w, int h) { std::printf("U %d %d %d %d\n", x, y, w, h); }
 void updateAll() { std::printf("U 0 0 %d %d full\n", W, H); }
+// SIM_NET is a folder in the place of the internet: the last part of the address is a file there.
+bool connect() { return std::getenv("SIM_NET") != nullptr; }
+bool download(const std::string& url, const std::string& path, std::string& error) {
+    const size_t from = url.rfind('/') + 1;
+    std::string data;
+    error = "not found";
+    return readFile(std::string(env("SIM_NET", "")) + "/" + url.substr(from, url.find('?') - from), data) && writeFile(path, data);
+}
 bool inverted() { return std::getenv("SIM_DARK") != nullptr; }
 void keyboard(const std::string&, const std::string&) { asking = true; std::printf("keyboard\n"); }
 void close() { closed = true; std::printf("closed\n"); }

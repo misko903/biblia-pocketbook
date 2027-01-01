@@ -19,7 +19,7 @@ class App {
 public:
     App() : search_(bible_) {}
     void start();                // once, before the first show
-    void show() { draw(true); }
+    void show();
     void redraw() { draw(true); }  // the dark mode was turned on or off
     void press(int x, int y);    // the finger went down,
     void hold(int x, int y);     // stays there,
@@ -58,9 +58,9 @@ private:
     void draw(bool full);
     std::string shortened(std::string s, int size, int width) const;
     void drawWindow();
-    void drawAbout();
     void drawBroken();
     void open(Screen s);
+    static std::string dir();  // of the stored state
     void turn(int direction);
     void loadStored();
     bool prepareMenu();  // true when the entry in the menu of the reader is new
@@ -84,6 +84,12 @@ private:
     void chooseBook(int book);
     void chooseChapter(int chapter);
 
+    // about.cpp
+    void drawAbout();
+    void say(const std::string& words, const char* action = nullptr, std::function<void()> run = nullptr);
+    void lookForUpdate();
+    void install(const std::string& url, const std::string& sha256);
+
     // lists.cpp
     void drawSearch();
     void drawMarks();
@@ -101,6 +107,10 @@ private:
     Screen lastList_ = Screen::Reading;  // whose page listPage_ is
     Window window_ = Window::None;
     std::vector<Button> buttons_;
+    std::string note_;                 // the text of Window::Note
+    const char* noteAction_ = nullptr;
+    std::function<void()> noteRun_;
+    bool busy_ = false, confirmed_ = false;  // waiting for the network; this version has started well
     int unit_ = 1000;
     int pressedX_ = -1;
     bool held_ = false;

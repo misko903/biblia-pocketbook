@@ -4,8 +4,8 @@ import glob, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ZIG = [sys.executable, '-m', 'ziglang']
-FLAGS = ['-O2', '-Wall', '-Wextra', '-Isrc/core', '-Isrc/ui', '-Ithird_party/cjson', '-Itests']
-CORE = sorted(glob.glob('src/core/*.cpp') + glob.glob('third_party/cjson/*.c'))
+FLAGS = ['-O2', '-Wall', '-Wextra', '-Isrc/core', '-Isrc/ui', '-Ithird_party/cjson', '-Itests', '-DMINIZ_NO_TIME', '-D_LARGEFILE64_SOURCE']
+CORE = sorted(glob.glob('src/core/*.cpp') + glob.glob('third_party/*/*.c'))
 JOBS = max(2, min(6, (os.cpu_count() or 4) // 2))  # leaves the computer usable
 
 
@@ -18,7 +18,8 @@ def program(name, sources, target=(), link=(), flags=(), suffix='.exe'):
         out = f"{folder}/{src.replace(chr(92), '_').replace('/', '_')}.o"
         if not os.path.exists(out) or os.path.getmtime(out) < max(newest, os.path.getmtime(src)):
             c = src.endswith('.c')
-            subprocess.check_call(ZIG + (['cc'] if c else ['c++', '-std=c++17']) + [*target, *FLAGS, *flags, '-c', src, '-o', out])
+            quiet = ['-Wno-pragma-messages', '-w'] if 'third_party' in src else []
+            subprocess.check_call(ZIG + (['cc'] if c else ['c++', '-std=c++17']) + [*target, *FLAGS, *flags, *quiet, '-c', src, '-o', out])
         return out
     with ThreadPoolExecutor(JOBS) as pool:
         objects = list(pool.map(compile, sources))

@@ -9,9 +9,11 @@ int height();
 void fill(int x, int y, int w, int h, int grey);
 int textWidth(const std::string& s, int size, bool bold = false);
 void text(int x, int y, const std::string& s, int size, int grey, bool bold = false);  // left edge and vertical middle
-void image(int x, int y, int w, int h, const std::vector<unsigned char>& greys);  // by rows
+void image(int x, int y, int w, int h, const std::vector<unsigned char>& greys);  // by rows; greys have to stay where they are
 void update(int x, int y, int w, int h);                            // shows the changed part
 void updateAll();                                                   // with the full refresh of e-ink
+bool connect();  // to a network, asks for one when there is none
+bool download(const std::string& url, const std::string& path, std::string& error);
 bool inverted();  // the reader shows everything turned over: its dark mode
 void keyboard(const std::string& title, const std::string& start);  // the answer comes to App::typed
 void close();
