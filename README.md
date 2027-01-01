@@ -8,7 +8,7 @@ Celá Biblia v slovenčine a v ďalších šiestich jazykoch pre čítačky Pock
 
 - 73 kníh Starého a Nového zákona vrátane deuterokánonických, slovenský katolícky preklad
 - Ďalšie katolícke preklady, vyberajú sa v nastaveniach alebo ťuknutím na skratku prekladu pri čítaní: pozri [Preklady](#preklady)
-- Domov s veršom dňa, pokračovaním v čítaní a poslednou záložkou; ukáže sa pri prvom otvorení v daný deň, inak sa aplikácia otvorí tam, kde ste skončili; verš dňa sa dá skryť, potom sa otvára vždy tam, kde ste skončili
+- Domov s veršom dňa, pokračovaním v čítaní a poslednou záložkou; ukáže sa pri prvom otvorení v daný deň, inak sa aplikácia otvorí tam, kde ste skončili. Verš dňa sa dá skryť a potom sa Domov sám neotvára
 - Výber miesta tromi ťuknutiami: kniha, kapitola, verš; pri čítaní ťuknite hore na názov kapitoly
 - Hľadanie slov bez ohľadu na diakritiku; slová v úvodzovkách musia stáť vedľa seba; odkaz ako `Jn 3,16` otvorí verš
 - Záložky a zvýraznené verše: pri čítaní podržte prst na verši
