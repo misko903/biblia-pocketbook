@@ -64,9 +64,12 @@ int App::drawDaily(int top, int day) {
 void App::drawHome() {
     const pf::Time now = pf::now();
     header(T("home"), true);
-    text(u(40), u(156), T(now.hour < 10 ? "morning" : now.hour < 18 ? "day" : "evening"), 46, LEFT, pf::width() - u(80), true);
+    const int wide = std::min(u(520), pf::textWidth(T("plan"), u(30)) + u(120));
+    text(u(40), u(156), T(now.hour < 10 ? "morning" : now.hour < 18 ? "day" : "evening"), 46, LEFT, pf::width() - u(100) - wide, true);
+    button({pf::width() - u(40) - wide, u(118), wide, u(74)}, T("plan"), [this] { open(Screen::Plan); }, false, 30, Icon::Calendar);
     const int height = u(192);
     int y = drawDaily(u(206), now.day);
+    if (state_.plan >= 0) y = drawToday(y);
     if (state_.opened) {
         const Place at = state_.away ? state_.origin : state_.place;
         y = card(y, height, T("continue"), bible_.books()[at.book].name + " " + std::to_string(at.chapter + 1), std::string(bible_.verse(at)), [this] {
@@ -77,7 +80,7 @@ void App::drawHome() {
     } else {
         y = card(y, height, T("title"), T("start"), bible_.info().title, [this] { open(Screen::Books); });
     }
-    if (state_.bookmarks.empty()) return;
+    if (state_.bookmarks.empty() || y + height > bottom()) return;
     const Place mark = nearest(state_.bookmarks[0]);
     card(y, height, T("last_bookmark"), label(bible_, mark, true), std::string(bible_.verse(mark)), [this, mark] { lookAt(mark); draw(false); save(); });
 }

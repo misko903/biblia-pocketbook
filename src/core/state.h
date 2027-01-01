@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include "bible.h"
+#include "plan.h"
 namespace biblia {
 struct State {
     static constexpr int FONTS = 8, SPACINGS = 3, SEARCHES = 10;
@@ -14,6 +15,12 @@ struct State {
     int originWord = 0;
     bool away = false;    // when this is set
     int day = 0;  // when it was used the last time, see pf::now
+    int plan = -1;           // the chosen reading plan, or none
+    int planDone[PLANS] = {};  // the days that have been read, in each of them
+    int planDay = 0;         // when the last one was, see pf::now
+    bool inPlan = false;     // place is in the reading of the plan; the other reading waits in origin
+    bool planBegun = false;  // the reading of the day goes on at planAt
+    Place planAt;
     bool verseHidden = false;  // the verse of the day
     bool panelShown = false;  // it was said how the panel of the reader opens
     int fontSize = 3, spacing = 1;

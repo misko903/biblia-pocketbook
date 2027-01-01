@@ -32,6 +32,7 @@ const char* path(Icon icon) {
         case Icon::Info: return "O50 50 38 M50 47 L50 70 M50 30 L50 31";
         case Icon::Up: return "M14 68 L50 32 L86 68";
         case Icon::Down: return "M14 32 L50 68 L86 32";
+        case Icon::Calendar: return "M14 22 L86 22 L86 86 L14 86 Z M14 43 L86 43 M34 11 L34 30 M66 11 L66 30";
         default: return "";
     }
 }

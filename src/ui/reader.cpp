@@ -41,13 +41,14 @@ void App::go(const Place& p, bool marked, int word) {
 
 void App::lookAt(const Place& p) {
     if (state_.opened && !state_.away) state_.origin = state_.place, state_.originWord = state_.word, state_.away = true;
+    state_.inPlan = false;
     list_ = screen_;
     go(p, true);
     if (state_.origin == p) state_.away = false;
 }
 
 void App::comeBack() {
-    state_.away = false;
+    state_.away = state_.inPlan = false;
     list_ = Screen::Reading;
     go(state_.origin, false, state_.originWord);
     draw(false);
@@ -62,12 +63,16 @@ void App::turnPage(int direction) {
     if (to >= 0 && to < static_cast<int>(pages_.size())) {
         page_ = to;
     } else {
+        if (direction > 0 && state_.inPlan && state_.plan >= 0) {
+            const Place end = portion(bible_, state_.plan, state_.planDone[state_.plan]).to;
+            if (p.book == end.book && p.chapter == end.chapter) return askPlanRead();
+        }
         Place other = {p.book, p.chapter + direction, 0};
         if (other.chapter < 0 && --other.book >= 0) other.chapter = static_cast<int>(books[other.book].chapters.size()) - 1;
         else if (other.chapter >= static_cast<int>(books[p.book].chapters.size())) other = {p.book + 1, 0, 0};
         if (!bible_.valid(other)) return;  // the beginning or the end of the Bible
         p = other;
-        state_.away = false;  // the reading goes on here
+        if (!state_.inPlan) state_.away = false;  // the reading goes on here
         state_.word = 0;
         layout();
         page_ = direction > 0 ? 0 : static_cast<int>(pages_.size()) - 1;
@@ -82,6 +87,7 @@ void App::turnPage(int direction) {
             state_.word = 0;
             break;
         }
+    if (state_.inPlan) state_.planAt = p;
     draw(false);
     save();  // the page does not wait for it
 }

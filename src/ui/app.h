@@ -35,7 +35,7 @@ public:
     void exit() { store(); }  // too late to say anything
 
 private:
-    enum class Screen { Home, Books, Chapters, Verses, Reading, Search, Marks, Settings, Texts, Compare, About, Broken };
+    enum class Screen { Home, Books, Chapters, Verses, Reading, Search, Marks, Settings, Texts, Compare, About, Plan, Broken };
     enum class Window { None, Verse, Note, Panel };
     enum Align { LEFT, CENTER, RIGHT };
     struct Rect {
@@ -80,6 +80,14 @@ private:
     void drawHome();
     int drawDaily(int y, int day);  // its verse, or the line that shows it again; returns where the next card begins
     int card(int y, int h, const std::string& name, const std::string& title, const std::string& words, std::function<void()> action);
+
+    // plan.cpp
+    void drawPlan();
+    int drawToday(int y);          // the card of the plan on the home screen
+    void readPlan();
+    void askPlanRead();            // at the end of the reading of the day
+    void movePlan(int day, bool read);  // to another day; read when the one before was read today
+    void leavePlan();              // back to the other place of reading, if it was being read
 
     // reader.cpp
     void drawReading();

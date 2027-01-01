@@ -29,7 +29,7 @@ void App::start() {
     loadStored();
     if (state_.opened) go(state_.place, false);
     const int day = pf::now().day;
-    if (day && state_.day != day && !state_.verseHidden) screen_ = Screen::Home;  // the first time today
+    if (day && state_.day != day && (!state_.verseHidden || state_.plan >= 0)) screen_ = Screen::Home;  // the first time today
     state_.day = day;
     if (prepareMenu()) window_ = Window::Note, note_ = T("menu_added");
     else if (!state_.panelShown) window_ = Window::Panel, state_.panelShown = true;
@@ -213,7 +213,7 @@ void App::drawBar() {
     const auto in = [this](std::initializer_list<Screen> screens) { return std::find(screens.begin(), screens.end(), screen_) != screens.end(); };
     const auto list = [this](Screen s) { return [this, s] { if (screen_ != Screen::Search && screen_ != Screen::Marks) list_ = Screen::Reading; open(s); }; };
     const bool returns = screen_ == Screen::Reading && state_.away;  // to the place of reading
-    const bool texts = screen_ == Screen::Texts, home = screen_ == Screen::Home || (screen_ == Screen::Compare && comparedFrom_ == Screen::Home);
+    const bool texts = screen_ == Screen::Texts, home = in({Screen::Home, Screen::Plan}) || (screen_ == Screen::Compare && comparedFrom_ == Screen::Home);
     const bool settings = in({Screen::Settings, Screen::About}) || (texts && textsFrom_ == Screen::Settings);
     std::vector<Item> items;
     items.push_back({Icon::Home, T("home"), home, [this] { list_ = Screen::Reading; open(Screen::Home); }});
@@ -255,6 +255,7 @@ void App::draw(bool full) {
         case Screen::Texts: drawTexts(); break;
         case Screen::Compare: drawCompare(); break;
         case Screen::About: drawAbout(); break;
+        case Screen::Plan: drawPlan(); break;
         case Screen::Broken: drawBroken(); break;
     }
     if (screen_ != Screen::Broken) drawBar();
@@ -411,6 +412,7 @@ void App::back() {
             return open(reading);
         case Screen::Settings: return open(settingsFrom_);
         case Screen::About: return open(Screen::Settings);
+        case Screen::Plan: return open(Screen::Home);
         case Screen::Texts: return open(textsFrom_);
         case Screen::Compare: return open(comparedFrom_);
         case Screen::Reading:

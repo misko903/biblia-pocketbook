@@ -34,6 +34,11 @@ std::string saveState(const State& s, const Bible& b) {
     if (s.opened && s.word) cJSON_AddNumberToObject(root.get(), "word", s.word);
     if (s.away && s.originWord) cJSON_AddNumberToObject(root.get(), "originWord", s.originWord);
     if (s.day) cJSON_AddNumberToObject(root.get(), "day", s.day);
+    if (s.plan >= 0) cJSON_AddNumberToObject(root.get(), "plan", s.plan + 1);
+    if (std::any_of(s.planDone, s.planDone + PLANS, [](int n) { return n > 0; })) cJSON_AddItemToObject(root.get(), "planDone", cJSON_CreateIntArray(s.planDone, PLANS));
+    if (s.planDay) cJSON_AddNumberToObject(root.get(), "planDay", s.planDay);
+    if (s.inPlan) cJSON_AddBoolToObject(root.get(), "inPlan", true);
+    if (s.planBegun) cJSON_AddStringToObject(root.get(), "planAt", storedPlace(b, s.planAt).c_str());
     if (s.verseHidden) cJSON_AddBoolToObject(root.get(), "verseHidden", true);
     if (s.panelShown) cJSON_AddBoolToObject(root.get(), "panelShown", true);
     cJSON_AddNumberToObject(root.get(), "font", s.fontSize);
@@ -69,6 +74,16 @@ State loadState(const std::string& json, const Bible& b, bool* whole) {
     if (s.opened) number("word", 10000, s.word);
     if (s.away) number("originWord", 10000, s.originWord);
     number("day", 1000000, s.day);
+    const cJSON* plan = item("plan");
+    if (cJSON_IsNumber(plan) && plan->valueint >= 1 && plan->valueint <= PLANS) s.plan = plan->valueint - 1;
+    for (int i = 0; i < PLANS; ++i) {
+        const cJSON* done = cJSON_GetArrayItem(item("planDone"), i);
+        if (cJSON_IsNumber(done)) s.planDone[i] = std::max(0, std::min(done->valueint, planDays(i)));
+    }
+    number("planDay", 1000000, s.planDay);
+    s.planBegun = s.plan >= 0 && place(item("planAt"), s.planAt);
+    if (s.planBegun) s.planAt = placeIn(b, s.planAt, b.info().vulgate);
+    s.inPlan = s.planBegun && s.opened && cJSON_IsTrue(item("inPlan"));
     s.verseHidden = cJSON_IsTrue(item("verseHidden"));
     s.panelShown = cJSON_IsTrue(item("panelShown"));
     number("font", State::FONTS, s.fontSize);

@@ -319,6 +319,63 @@ def verse_hidden(_):
     return r.result()
 
 
+def plan(_):
+    """The reading of the plan has its own place, ends with a question and never moves the other reading."""
+    r = Reader('plan', '{"day":740000,"place":"Jak 5,1","bookmarks":["Flp 4,13"]}', SIM_DAY='740000')
+    choose, gospels, card, done, answer, close = 'tap 900 155', 'tap 500 484', 'tap 300 1000', 'tap 852 962', 'tap 750 770', 'tap 300 770'
+    state = lambda *keys: tuple(r.state().get(k) for k in keys)
+    r.run('shot start', HOME, choose, 'shot none', gospels, 'shot chosen', 'back', 'shot home', card, 'shot first', 'next', 'shot second', 'home')
+    r.expect('begun', state('plan', 'origin', 'inPlan'), (3, 'Jak 5,1', True))
+    r.expect('at', r.state()['place'] == r.state()['planAt'] and r.state()['place'][:3] == 'Mt ', True)
+    before = r.state()['place']
+    r.run('shot second2', 'home')
+    r.place(before)
+    r.run(READ, 'shot own', 'home')  # closed in the middle of it, then to the other reading
+    r.same('start', 'own')
+    r.expect('left', state('place', 'inPlan', 'origin'), ('Jak 5,1', None, None))
+    r.run(HOME, card, 'shot second3', *['next'] * 40, 'shot ask', close, 'shot end', 'next', 'shot ask2', answer, 'shot done', READ, 'shot own2', 'home')
+    r.same('second', 'second3')
+    r.same('ask', 'ask2')
+    r.same('start', 'own2')
+    r.expect('one day', state('planDone', 'planDay', 'place', 'inPlan', 'planAt'), ([0, 0, 1], 740000, 'Jak 5,1', None, None))
+    r.run(HOME, 'shot done2', done, 'shot undone', 'home')  # the same button takes it back
+    r.same('done', 'done2')
+    r.same('home', 'undone')
+    r.run(HOME, done, 'home')
+    r.env['SIM_DAY'] = '740005'  # some days later: the second day is still waiting
+    r.run('shot later', done, 'home')
+    r.expect('two days', state('planDone', 'planDay'), ([0, 0, 2], 740005))
+    r.run(HOME, card, 'next', SEARCH, FIELD, 'type Jn 3,16', 'shot found', 'home')  # looking elsewhere from it
+    r.expect('elsewhere', state('place', 'origin', 'inPlan'), ('Jn 3,16', 'Jak 5,1', None))
+    r.run(HOME, card, BOOKS, JOHN, CHAPTER3, VERSE16, 'home')  # another place of reading was chosen
+    r.expect('chosen', state('place', 'origin', 'inPlan'), ('Jn 3,16', None, None))
+    r.run(HOME, choose, 'tap 500 196', 'tap 950 690', 'shot bible', gospels, 'shot gospels', 'tap 950 690', 'tap 120 690', 'home')
+    r.expect('each has its own', state('plan', 'planDone'), (3, [1, 0, 2]))
+    r.run(HOME, choose, 'tap 280 1250', 'shot again', close, 'tap 280 1250', answer, 'shot begins', 'tap 800 1250', 'shot off', 'back', 'shot without', 'home')
+    r.expect('off', state('plan', 'planDone'), (None, [1, 0, 0]))
+    open(r.file, 'w', encoding='utf8').write('{"panelShown":true,"place":"Jak 5,1","plan":3,"planDone":[0,0,29],"verseHidden":true}')
+    r.env['SIM_DAY'] = '740006'
+    r.run('shot last', 'tap 852 402', 'shot finished', 'tap 300 440', 'shot finished2', 'home')  # the plan brings the home screen also without the verse
+    r.expect('finished', state('planDone'), ([0, 0, 30],))
+    r.env['SIM_DAY'] = '740007'
+    r.run('shot finished3', 'tap 300 440', 'shot all', 'home')
+    return r.result()
+
+
+def plan_screens(lang):
+    bad = []
+    for i, size in enumerate(SIZES):
+        n = LANGS.index(lang)
+        r = Reader(f'plan-{lang}-{i}', json.dumps({'place': 'Jn 3,16', 'bookmarks': ['Sir 1,1'], 'plan': (i + n) % 3 + 1, 'planDone': [(i * 97 + n * 31) % 366, (i * 23 + n * 7) % 91, (i * 7 + n * 3) % 31],
+                   'planDay': 740000 if i % 2 else 1}), size=size, SIM_LANG=lang, SIM_DAY='740000')
+        unit = min(size[0] * 1000 // 1072, size[1] * 1000 // 1448)
+        tap = lambda x, y: f'tap {x * unit // 1000} {y * unit // 1000}'
+        r.run(tap(107, 1400) if size[0] == 1072 else 'shot start', 'shot home', tap(900, 155), 'shot plan', f'tap {size[0] // 4} {size[1] - 190 * unit // 1000}', 'shot again', 'back', f'tap {size[0] * 3 // 4} {size[1] - 190 * unit // 1000}', 'shot off', 'home')
+        r.expect('off', r.state().get('plan'), None)
+        bad += r.result()[1]
+    return 'plan-' + lang, bad
+
+
 def home_screen(lang):
     bad = []
     for i, size in enumerate(SIZES):
@@ -437,7 +494,7 @@ def monkey(job):
 if __name__ == '__main__':
     sim.build()
     os.makedirs(OUT, exist_ok=True)
-    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, corners, updating, translations, comparing, bar, system_panel, first_of_day, verse_hidden, not_written, long_verse, marks, letters, turning, damaged)] + [(f, l) for f in (language, home_screen, panel_hint) for l in LANGS]
+    jobs = [(f, 0) for f in (picker, searching, looking_up, lists, recovery, corners, updating, translations, comparing, bar, system_panel, first_of_day, verse_hidden, plan, not_written, long_verse, marks, letters, turning, damaged)] + [(f, l) for f in (language, home_screen, plan_screens, panel_hint) for l in LANGS]
     jobs += [(monkey, (s, i * 5 + k)) for i in range(2) for k, s in enumerate(SIZES)]
     jobs = [j for j in jobs if not sys.argv[1:] or j[0].__name__ in sys.argv[1:]]  # only some: check_screens.py marks
     with ThreadPoolExecutor(make.JOBS) as pool:
