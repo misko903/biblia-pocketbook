@@ -1,6 +1,6 @@
 name: Build
 
-# Tests and the package for every push. A tag vX.Y.Z also attaches biblia-pocketbook.zip to the release of that name.
+# Tests and the package for every push. A tag vX.Y.Z also attaches bible-pocketbook.zip to the release of that name.
 on:
   push:
     branches: ["**"]
@@ -45,8 +45,8 @@ jobs:
           python tools/package.py "$v"
       - uses: actions/upload-artifact@v4
         with:
-          name: biblia-pocketbook
-          path: dist/biblia-pocketbook.zip
+          name: bible-pocketbook
+          path: dist/bible-pocketbook.zip
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -56,11 +56,11 @@ jobs:
       contents: write
     steps:
       - uses: actions/download-artifact@v5
-        with: {name: biblia-pocketbook}
+        with: {name: bible-pocketbook}
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Biblia ${TAG#v}" --notes ""
-          gh release upload "$TAG" biblia-pocketbook.zip
+          gh release upload "$TAG" bible-pocketbook.zip

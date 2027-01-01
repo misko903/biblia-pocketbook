@@ -19,7 +19,7 @@ static void pack(const std::vector<std::pair<std::string, std::string>>& files) 
     for (auto& f : files) mz_zip_add_mem_to_archive_file_in_place((ROOT + "/p").c_str(), f.first.c_str(), f.second.data(), f.second.size(), nullptr, 0, 6);
 }
 static std::string asset(const std::string& v, const std::string& host = PROJECT, const std::string& digest = "sha256:" + std::string(64, 'a')) {
-    return R"({"tag_name":"v)" + v + R"(","assets":[{"name":"biblia-pocketbook.zip","digest":")" + digest + R"(","browser_download_url":")" + host + "/releases/download/v" + v + R"(/biblia-pocketbook.zip"}]})";
+    return R"({"tag_name":"v)" + v + R"(","assets":[{"name":"bible-pocketbook.zip","digest":")" + digest + R"(","browser_download_url":")" + host + "/releases/download/v" + v + R"(/bible-pocketbook.zip"}]})";
 }
 TEST(versions) {
     CHECK(compareVersions("0.2.0", "0.10.0") < 0); CHECK(compareVersions("1.0", "1.0.0") == 0); CHECK(compareVersions("0.2.1", "0.2.0") > 0); CHECK(compareVersions("0.1.0", "dev-1234567") > 0);

@@ -33,7 +33,7 @@ bool download(const std::string& url, const std::string& path, std::string& erro
     const std::string certificates = storage() + "/applications/biblia/cacert.pem";
     const long https = 2;
     set(c, 10002, url.c_str());            // CURLOPT_URL
-    set(c, 10018, "biblia-pocketbook");    // USERAGENT
+    set(c, 10018, "bible-pocketbook");    // USERAGENT
     set(c, 10065, certificates.c_str());   // CAINFO
     set(c, 52, 1L);                        // FOLLOWLOCATION
     set(c, 68, 5L);                        // MAXREDIRS

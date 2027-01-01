@@ -148,11 +148,11 @@ def updating(_):
     def put(name, text): open(f'{own}/{name}', 'w', newline='\n').write(text)
     def get(name): return open(f'{own}/{name}').read() if os.path.exists(f'{own}/{name}') else None
     def release(version, damaged=False):
-        with zipfile.ZipFile(net + '/biblia-pocketbook.zip', 'w') as z:
+        with zipfile.ZipFile(net + '/bible-pocketbook.zip', 'w') as z:
             for f in ('biblia', 'biblia-allwinner', 'biblia-rk3566'): z.writestr('applications/biblia/' + f, 'new ' + f)
-        digest = hashlib.sha256(open(net + '/biblia-pocketbook.zip', 'rb').read()).hexdigest()
-        url = f'https://github.com/misko903/biblia-pocketbook/releases/download/v{version}/biblia-pocketbook.zip'
-        json.dump([{'tag_name': 'v' + version, 'assets': [{'name': 'biblia-pocketbook.zip', 'browser_download_url': url,
+        digest = hashlib.sha256(open(net + '/bible-pocketbook.zip', 'rb').read()).hexdigest()
+        url = f'https://github.com/misko903/bible-pocketbook/releases/download/v{version}/bible-pocketbook.zip'
+        json.dump([{'tag_name': 'v' + version, 'assets': [{'name': 'bible-pocketbook.zip', 'browser_download_url': url,
                    'digest': 'sha256:' + ('0' * 64 if damaged else digest)}]}], open(net + '/releases', 'w'))
     def old():
         for f in ('biblia', 'biblia-allwinner', 'biblia-rk3566'): put(f, 'old ' + f)

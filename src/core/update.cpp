@@ -20,11 +20,11 @@ namespace fs = std::filesystem;
 
 namespace biblia {
 
-const char* const PROJECT = "https://github.com/misko903/biblia-pocketbook";
-const char* const RELEASES = "https://api.github.com/repos/misko903/biblia-pocketbook/releases?per_page=10";
+const char* const PROJECT = "https://github.com/misko903/bible-pocketbook";
+const char* const RELEASES = "https://api.github.com/repos/misko903/bible-pocketbook/releases?per_page=10";
 
 namespace {
-const char* const PACKAGE = "biblia-pocketbook.zip";
+const char* const PACKAGE = "bible-pocketbook.zip";
 const std::string TOP = "applications/", OWN = TOP + "biblia/";
 const char* const PROGRAMS[] = {"biblia", "biblia-allwinner", "biblia-rk3566"};  // the first one starts one of the others
 const size_t MAX_FILES = 200, MAX_BYTES = 64 * 1024 * 1024;

@@ -44,7 +44,7 @@ Záložky a zvýraznené verše platia vo všetkých prekladoch. Po prepnutí os
 
 ## Inštalácia
 
-1. Rozbaľte `biblia-pocketbook.zip` a priečinok `applications` skopírujte do koreňa úložiska čítačky.
+1. Rozbaľte `bible-pocketbook.zip` a priečinok `applications` skopírujte do koreňa úložiska čítačky.
 2. Čítačku odpojte, úplne vypnite a zapnite. Aplikácia je medzi vlastnými, bez ikony.
 3. Raz ju otvorte: pridá sa s ikonou medzi Všeobecné. Čítačku ešte raz vypnite a zapnite.
 

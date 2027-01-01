@@ -1,5 +1,5 @@
 """The package for the reader: python tools/package.py <version>
-Builds the program for both kinds of processors with zig and makes dist/applications and dist/biblia-pocketbook.zip.
+Builds the program for both kinds of processors with zig and makes dist/applications and dist/bible-pocketbook.zip.
 Needs inkview.h and hwconfig.h of the PocketBook SDK (SDK_6.3.0, branch 6.5, SDK-B288) in build/sdk."""
 import os, re, shutil, subprocess, sys, zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -57,7 +57,7 @@ if __name__ == '__main__':
     # the reader takes documents in applications/ for books, whoever put them there
     books = [t for t in files.values() if re.search(r'\.(txt|html?|rtf|pdf|epub|fb2|docx?|md|zip|tar|cb[rz])$', t, re.I)]
     assert not books, f'would be among the books: {books}'
-    with zipfile.ZipFile('dist/biblia-pocketbook.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile('dist/bible-pocketbook.zip', 'w', zipfile.ZIP_DEFLATED) as z:
         for source, target in files.items():
             data = open(source, 'rb').read()
             if source.startswith('assets/biblia'):
@@ -68,4 +68,4 @@ if __name__ == '__main__':
             info.create_system, info.compress_type = 3, zipfile.ZIP_DEFLATED
             info.external_attr = (0o100755 if 'LICENSE' not in target and not target.endswith(('.bmp', '.dat', '.pem')) else 0o100644) << 16
             z.writestr(info, data)
-    print('dist/biblia-pocketbook.zip', os.path.getsize('dist/biblia-pocketbook.zip') // 1024, 'kB')
+    print('dist/bible-pocketbook.zip', os.path.getsize('dist/bible-pocketbook.zip') // 1024, 'kB')
